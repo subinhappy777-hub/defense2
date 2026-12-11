@@ -26,6 +26,20 @@ export async function checkDecider({ decide, ruleIds }) {
   const { normal, suspicious } = fixtureRequests();
   const checks = [
     { name: '등록 기기의 정상 요청', request: normal, decision: 'allow' },
+    { name: '지역만 다른 정상 요청', request: { ...normal, requestId: randomUUID(),
+      signals: { ...normal.signals, region: 'foreign' } }, decision: 'allow' },
+    { name: '위조 클라이언트 헤더는 무시', request: { ...normal, requestId: randomUUID(),
+      headers: { 'x-forwarded-for': '203.0.113.8', 'x-aleph-region': 'foreign' } },
+    decision: 'allow' },
+    { name: '출처 불명 접속 정보는 추가 확인', request: { ...normal, requestId: randomUUID(),
+      signals: { ...normal.signals, source: 'client_header' } },
+    decision: 'step_up', reasonCode: 'step_up_required' },
+    { name: '시각 정보 누락은 추가 확인', request: { ...normal, requestId: randomUUID(),
+      signals: { ...normal.signals, hour: null } },
+    decision: 'step_up', reasonCode: 'step_up_required' },
+    { name: '사건 배열 누락은 추가 확인', request: { ...normal, requestId: randomUUID(),
+      recentEvents: undefined },
+    decision: 'step_up', reasonCode: 'step_up_required' },
     { name: '미등록 기기의 가상 요청', request: { ...normal, requestId: randomUUID(),
       deviceRegistered: false }, decision: 'deny', reasonCode: 'device_not_registered' },
   ];
@@ -36,6 +50,9 @@ export async function checkDecider({ decide, ruleIds }) {
       { name: '다시 확인한 복합 이상 접속', request: { ...suspicious,
         requestId: randomUUID(), stepUp: { verified: true, authAgeSeconds: 60 } },
       decision: 'allow' },
+      { name: '만료된 재확인은 추가 확인 유지', request: { ...suspicious,
+        requestId: randomUUID(), stepUp: { verified: true, authAgeSeconds: 901 } },
+      decision: 'step_up', reasonCode: 'step_up_required' },
     );
   }
   const results = [];

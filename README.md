@@ -1,6 +1,6 @@
-# BYTE BACK 방어전 시작 틀 R5 · 6단계
+# BYTE BACK 방어전 시작 틀 R5 · 7단계
 
-이 저장소는 BYTE BACK 방어전 6단계 자료실입니다. Supabase 학습 테이블의 메모는 가상 자료만 사용합니다. 실제 학생 자료, 토큰, 비밀키를 넣지 마세요.
+이 저장소는 BYTE BACK 방어전 7단계 자료실입니다. Supabase 학습 테이블의 메모는 가상 자료만 사용합니다. 실제 학생 자료, 토큰, 비밀키를 넣지 마세요.
 
 ## 2~5단계 자료 흐름
 
@@ -28,11 +28,17 @@ Supabase Secret 키가 사용하는 `service_role`에는 서버 함수가 자료
 
 `public/data.json`은 배포 파일에서 제거되어 `/data.json`에는 메모가 제공되지 않습니다. 메모가 필요한 화면은 `/api/notes`를 사용합니다.
 
-`aleph.config.json`에는 단계 6, GitHub 저장소, Vercel 공개 주소, 원본 REST API의 쿼리 없는 HTTPS 주소, 실제 허용 경로가 기록되어 있습니다. 작업 트리가 깨끗하고 로컬 `bundle-notes.json`에 이번 단계 설명이 있으면 `npm run bundle`로 제출 묶음을 만들 수 있습니다. `bundle-notes.json`과 `artifacts/submission.json`은 커밋하지 않습니다. 로컬에서 화면 빌드만 확인할 때는 `npm run build -- --local`을 사용합니다. 로컬 빌드는 배포나 심판 판정을 증명하지 않습니다.
+`aleph.config.json`에는 단계 7, GitHub 저장소, Vercel 공개 주소, 원본 REST API의 쿼리 없는 HTTPS 주소, 실제 허용 경로가 기록되어 있습니다. 작업 트리가 깨끗하고 로컬 `bundle-notes.json`에 이번 단계 설명이 있으면 `npm run bundle`로 제출 묶음을 만들 수 있습니다. `bundle-notes.json`과 `artifacts/submission.json`은 커밋하지 않습니다. 로컬에서 화면 빌드만 확인할 때는 `npm run build -- --local`을 사용합니다. 로컬 빌드는 배포나 심판 판정을 증명하지 않습니다.
 
 ## 6단계 등록 기기 판정 연습
 
 저장소 루트에서 `npm run decider:test`를 실행합니다. 「등록 기기의 정상 요청」은 `allow`, 「미등록 기기의 가상 요청」은 `deny`와 `device_not_registered`로 나와야 합니다. 이 로컬 가상 요청 연습은 운영 심판의 판정이나 실제 기기 접속 차단을 증명하지 않습니다.
+
+## 7단계 복합 이상 접속과 추가 확인
+
+`src/decider.mjs`는 계약의 `signals.source`와 `recentEvents` 형식만 검사합니다. `judge_fixture`는 가상 사건으로만 사용하며 실제 위치 증거로 취급하지 않습니다. `source: "none"`이거나 출처가 불명확하고 값이 빠진 접속 정보는 정상값으로 채우지 않고 추가 확인을 요청합니다. 평소와 다른 시간(0~5시 또는 22~23시), 처음 보는 네트워크(`unusual`), 최근 다량 읽기 신호가 모두 겹칠 때 `step_up_required`를 반환합니다. 지역만 다른 요청은 거부하지 않습니다.
+
+요청 계약에는 엔진이 확인한 `stepUp.verified`와 `stepUp.authAgeSeconds`가 있습니다. 확인 전에는 `step_up`으로 자료 허용을 보류하고, 확인 나이가 900초 이내인 새 요청은 다시 판정합니다. 재현 순서는 저장소 루트에서 `npm run fixture:7` 다음 `npm run decider:test`입니다. 정상 가상 요청은 `allow`, 복합 이상은 `step_up`, 확인된 후속 요청은 `allow`여야 합니다. 위조 헤더는 판정에 쓰이지 않고, 지역만 다른 정상 요청은 허용되어야 합니다. 실제 운영 엔진을 통한 로그인 재확인은 이번 작업에서 실행하지 않았으며, 이 가상 연습은 실제 세션 차단이나 심판 판정 증거가 아닙니다.
 
 원본 자료 주소는 `https://olpvrqqaugigolulvopc.supabase.co/rest/v1/learning_notes`입니다. `aleph.config.json`의 `originalApiUrl`에는 쿼리 문자열이나 키를 넣지 않습니다. `sql/step-5-revoke-direct-access.sql`에는 `PUBLIC`, `anon`, `authenticated`의 `public.learning_notes` 직접 테이블 권한을 회수하는 한 문장과 적용 전후 확인 쿼리가 있습니다. 2026-12-09 Supabase SQL Editor에서 `REVOKE ALL ON TABLE public.learning_notes FROM PUBLIC, anon, authenticated;`를 실행했습니다. 적용 전에는 `anon` 권한이 없고 `authenticated`에 CRUD 권한이 있었습니다. 적용 후 두 역할 모두 SELECT·INSERT·UPDATE·DELETE 권한이 없음을 `has_table_privilege`로 확인했습니다. 변경 대상은 해당 테이블 권한뿐이고 RLS 정책·다른 테이블·서버 함수의 로그인 및 소유자 검사는 그대로입니다.
 
