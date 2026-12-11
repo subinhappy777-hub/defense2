@@ -1,6 +1,6 @@
 {
-  "step": 5,
-  "repoUrl": "https://github.com/subinhappy777-hub/choi-bujang-secret-vault",
+  "step": 6,
+  "repoUrl": "https://github.com/subinhappy777-hub/defense2",
   "publicAppUrl": "https://choi-bujang-secret-vault-ten-brown.vercel.app",
   "sampleMarker": "SAMPLE_NOTE_1",
   "judgeIssuer": "https://aleph-judge-production.up.railway.app/defense/judge",

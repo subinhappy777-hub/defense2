@@ -1,6 +1,6 @@
-# BYTE BACK 방어전 시작 틀 R5 · 5단계
+# BYTE BACK 방어전 시작 틀 R5 · 6단계
 
-이 저장소는 BYTE BACK 방어전 5단계 자료실입니다. Supabase 학습 테이블의 메모는 가상 자료만 사용합니다. 실제 학생 자료, 토큰, 비밀키를 넣지 마세요.
+이 저장소는 BYTE BACK 방어전 6단계 자료실입니다. Supabase 학습 테이블의 메모는 가상 자료만 사용합니다. 실제 학생 자료, 토큰, 비밀키를 넣지 마세요.
 
 ## 2~5단계 자료 흐름
 
@@ -28,7 +28,11 @@ Supabase Secret 키가 사용하는 `service_role`에는 서버 함수가 자료
 
 `public/data.json`은 배포 파일에서 제거되어 `/data.json`에는 메모가 제공되지 않습니다. 메모가 필요한 화면은 `/api/notes`를 사용합니다.
 
-`aleph.config.json`에는 단계 5, GitHub 저장소, Vercel 공개 주소, 원본 REST API의 쿼리 없는 HTTPS 주소, 실제 허용 경로가 기록되어 있습니다. 작업 트리가 깨끗하고 로컬 `bundle-notes.json`에 이번 단계 설명이 있으면 `npm run bundle`로 제출 묶음을 만들 수 있습니다. `bundle-notes.json`과 `artifacts/submission.json`은 커밋하지 않습니다. 로컬에서 화면 빌드만 확인할 때는 `npm run build -- --local`을 사용합니다. 로컬 빌드는 배포나 심판 판정을 증명하지 않습니다.
+`aleph.config.json`에는 단계 6, GitHub 저장소, Vercel 공개 주소, 원본 REST API의 쿼리 없는 HTTPS 주소, 실제 허용 경로가 기록되어 있습니다. 작업 트리가 깨끗하고 로컬 `bundle-notes.json`에 이번 단계 설명이 있으면 `npm run bundle`로 제출 묶음을 만들 수 있습니다. `bundle-notes.json`과 `artifacts/submission.json`은 커밋하지 않습니다. 로컬에서 화면 빌드만 확인할 때는 `npm run build -- --local`을 사용합니다. 로컬 빌드는 배포나 심판 판정을 증명하지 않습니다.
+
+## 6단계 등록 기기 판정 연습
+
+저장소 루트에서 `npm run decider:test`를 실행합니다. 「등록 기기의 정상 요청」은 `allow`, 「미등록 기기의 가상 요청」은 `deny`와 `device_not_registered`로 나와야 합니다. 이 로컬 가상 요청 연습은 운영 심판의 판정이나 실제 기기 접속 차단을 증명하지 않습니다.
 
 원본 자료 주소는 `https://olpvrqqaugigolulvopc.supabase.co/rest/v1/learning_notes`입니다. `aleph.config.json`의 `originalApiUrl`에는 쿼리 문자열이나 키를 넣지 않습니다. `sql/step-5-revoke-direct-access.sql`에는 `PUBLIC`, `anon`, `authenticated`의 `public.learning_notes` 직접 테이블 권한을 회수하는 한 문장과 적용 전후 확인 쿼리가 있습니다. 2026-12-09 Supabase SQL Editor에서 `REVOKE ALL ON TABLE public.learning_notes FROM PUBLIC, anon, authenticated;`를 실행했습니다. 적용 전에는 `anon` 권한이 없고 `authenticated`에 CRUD 권한이 있었습니다. 적용 후 두 역할 모두 SELECT·INSERT·UPDATE·DELETE 권한이 없음을 `has_table_privilege`로 확인했습니다. 변경 대상은 해당 테이블 권한뿐이고 RLS 정책·다른 테이블·서버 함수의 로그인 및 소유자 검사는 그대로입니다.
 
