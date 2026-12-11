@@ -1,6 +1,6 @@
-# BYTE BACK 방어전 시작 틀 R5 · 7단계
+# BYTE BACK 방어전 시작 틀 R5 · 8단계
 
-이 저장소는 BYTE BACK 방어전 7단계 자료실입니다. Supabase 학습 테이블의 메모는 가상 자료만 사용합니다. 실제 학생 자료, 토큰, 비밀키를 넣지 마세요.
+이 저장소는 BYTE BACK 방어전 8단계 자료실입니다. Supabase 학습 테이블의 메모는 가상 자료만 사용합니다. 실제 학생 자료, 토큰, 비밀키를 넣지 마세요.
 
 ## 2~5단계 자료 흐름
 
@@ -18,7 +18,7 @@ Supabase Secret 키가 사용하는 `service_role`에는 서버 함수가 자료
 
 서버는 Supabase Secret 키를 사용하므로 DB의 RLS 정책을 우회할 수 있습니다. 따라서 각 API 경로의 `owner_id` 조건이 실제 격리 경계이며, 이 조건을 제거하지 마세요. 테이블 RLS와 최소 권한은 API 외부의 추가 방어입니다.
 
-`aleph.config.json`의 `allowedRoutes`에는 메모 API와 Auth 서버 함수의 실제 메서드 및 경로가 기록되어 있습니다. 이 기록은 접근 제어를 대신하지 않으며, 실제 권한은 서버 API가 검증된 사용자 ID와 `owner_id`를 비교해 적용합니다.
+`aleph.config.json`의 `allowedRoutes`에는 판정기가 허용하는 메모·공지 경로만 메서드와 함께 기록되어 있습니다. Auth 서버 함수는 이 목록에 포함되지 않습니다. 이 기록은 접근 제어를 대신하지 않으며, 실제 메모 권한은 서버 API가 검증된 사용자 ID와 저장된 `owner_id`를 비교해 적용합니다.
 
 `aleph.config.json`의 `identityProvider`에는 Supabase Auth 발급자 URL, 공개 JWKS URL, `authenticated` audience가 기록됩니다. 비밀 키는 설정에 넣지 않습니다. `SUPABASE_SECRET_KEY`는 Vercel 환경변수로만 두고, `src/verify-login.mjs`의 검증 로직은 변경하지 않습니다.
 
@@ -28,7 +28,7 @@ Supabase Secret 키가 사용하는 `service_role`에는 서버 함수가 자료
 
 `public/data.json`은 배포 파일에서 제거되어 `/data.json`에는 메모가 제공되지 않습니다. 메모가 필요한 화면은 `/api/notes`를 사용합니다.
 
-`aleph.config.json`에는 단계 7, GitHub 저장소, Vercel 공개 주소, 원본 REST API의 쿼리 없는 HTTPS 주소, 실제 허용 경로가 기록되어 있습니다. 작업 트리가 깨끗하고 로컬 `bundle-notes.json`에 이번 단계 설명이 있으면 `npm run bundle`로 제출 묶음을 만들 수 있습니다. `bundle-notes.json`과 `artifacts/submission.json`은 커밋하지 않습니다. 로컬에서 화면 빌드만 확인할 때는 `npm run build -- --local`을 사용합니다. 로컬 빌드는 배포나 심판 판정을 증명하지 않습니다.
+`aleph.config.json`에는 단계 8, GitHub 저장소, Vercel 공개 주소, 원본 REST API의 쿼리 없는 HTTPS 주소, 판정기 허용 경로가 기록되어 있습니다. 작업 트리가 깨끗하고 로컬 `bundle-notes.json`에 이번 단계 설명이 있으면 `npm run bundle`로 제출 묶음을 만들 수 있습니다. `bundle-notes.json`과 `artifacts/submission.json`은 커밋하지 않습니다. 로컬에서 화면 빌드만 확인할 때는 `npm run build -- --local`을 사용합니다. 로컬 빌드는 배포나 심판 판정을 증명하지 않습니다.
 
 ## 6단계 등록 기기 판정 연습
 
@@ -41,6 +41,12 @@ Supabase Secret 키가 사용하는 `service_role`에는 서버 함수가 자료
 요청 계약에는 엔진이 확인한 `stepUp.verified`와 `stepUp.authAgeSeconds`가 있습니다. 확인 전에는 `step_up`으로 자료 허용을 보류하고, 확인 나이가 900초 이내인 새 요청은 다시 판정합니다. 재현 순서는 저장소 루트에서 `npm run fixture:7` 다음 `npm run decider:test`입니다. 정상 가상 요청은 `allow`, 복합 이상은 `step_up`, 확인된 후속 요청은 `allow`여야 합니다. 위조 헤더는 판정에 쓰이지 않고, 지역만 다른 정상 요청은 허용되어야 합니다. 실제 운영 엔진을 통한 로그인 재확인은 이번 작업에서 실행하지 않았으며, 이 가상 연습은 실제 세션 차단이나 심판 판정 증거가 아닙니다.
 
 원본 자료 주소는 `https://olpvrqqaugigolulvopc.supabase.co/rest/v1/learning_notes`입니다. `aleph.config.json`의 `originalApiUrl`에는 쿼리 문자열이나 키를 넣지 않습니다. `sql/step-5-revoke-direct-access.sql`에는 `PUBLIC`, `anon`, `authenticated`의 `public.learning_notes` 직접 테이블 권한을 회수하는 한 문장과 적용 전후 확인 쿼리가 있습니다. 2026-12-09 Supabase SQL Editor에서 `REVOKE ALL ON TABLE public.learning_notes FROM PUBLIC, anon, authenticated;`를 실행했습니다. 적용 전에는 `anon` 권한이 없고 `authenticated`에 CRUD 권한이 있었습니다. 적용 후 두 역할 모두 SELECT·INSERT·UPDATE·DELETE 권한이 없음을 `has_table_privilege`로 확인했습니다. 변경 대상은 해당 테이블 권한뿐이고 RLS 정책·다른 테이블·서버 함수의 로그인 및 소유자 검사는 그대로입니다.
+
+## 8단계 자료 구역 판정과 소유자 확인
+
+`src/decider.mjs`의 `RESOURCE_IDS`는 메모(`notes`), 반 공지(`class_announcements`), 강사 자료(`teacher_materials`)를 서로 다른 서비스 ID로 구분합니다. 등록 기기 규칙과 7단계 추가 확인 규칙을 유지하며, 개별 메모 경로만 판정기에서 허용하고 메모 전체 목록·알 수 없는 경로·쿼리 사용은 거부합니다. 메모 생성은 기존 화면을 위해 유지합니다. 반 공지는 읽기만 판정기에서 허용하고, 쓰기와 강사 자료는 거부합니다. 요청 역할은 권한 근거로 사용하지 않습니다.
+
+현재 자료 DB와 서버 API에는 개인 메모만 구현되어 있고 강사 역할 저장소나 공지 API는 없습니다. 따라서 강사 권한을 추측해 만들지 않았습니다. 실제 메모 API는 로그인 검증 후 목록·단건·수정·삭제 조회에 검증된 사용자 ID와 저장된 `owner_id`를 함께 적용하고, 생성 시 소유자를 서버에서 설정합니다. 단건 API는 정확한 경로에서 ID를 읽으며 쿼리의 ID를 권한 선택에 쓰지 않습니다. 다른 소유자의 메모는 자료를 반환하지 않고 `404 NOTE_NOT_FOUND`를 돌려줍니다. 이 단계의 로컬 판정 연습은 `npm run decider:test`이며, 확인 순서는 등록 기기 정상 요청 통과 → 개별 메모 허용 → 전체 목록 거부 → 공지 읽기 허용·쓰기 거부 → 강사 자료·알 수 없는 경로 거부입니다. 이어서 `npm run bundle`로 제출 묶음을 생성합니다. 로컬 연습은 실제 심판 판정이나 두 계정 간 실측 증거가 아닙니다.
 
 ## 2단계 당시의 가상 메모 검색 기록
 

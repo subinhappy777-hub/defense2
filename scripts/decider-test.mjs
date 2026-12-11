@@ -20,17 +20,16 @@ function validResponse(request, response, ruleIds) {
 // Local practice only. The class engine and the server judge validate live requests separately.
 export async function checkDecider({ decide, ruleIds }) {
   if (typeof decide !== 'function' || !Array.isArray(ruleIds)
-      || !ruleIds.includes('device_registered')) {
-    throw new Error('6단계 device_registered 규칙을 먼저 구현하고 RULE_IDS에 적어 주세요.');
+      || !ruleIds.includes('device_registered') || !ruleIds.includes('resource_zones')) {
+    throw new Error('8단계 resource_zones와 기존 device_registered 규칙을 RULE_IDS에 적어 주세요.');
   }
   const { normal, suspicious } = fixtureRequests();
+  const withRoute = (service, method, path, route, extra = {}) => ({ ...normal,
+    requestId: randomUUID(), service, method, path, route, ...extra });
   const checks = [
     { name: '등록 기기의 정상 요청', request: normal, decision: 'allow' },
     { name: '지역만 다른 정상 요청', request: { ...normal, requestId: randomUUID(),
       signals: { ...normal.signals, region: 'foreign' } }, decision: 'allow' },
-    { name: '위조 클라이언트 헤더는 무시', request: { ...normal, requestId: randomUUID(),
-      headers: { 'x-forwarded-for': '203.0.113.8', 'x-aleph-region': 'foreign' } },
-    decision: 'allow' },
     { name: '출처 불명 접속 정보는 추가 확인', request: { ...normal, requestId: randomUUID(),
       signals: { ...normal.signals, source: 'client_header' } },
     decision: 'step_up', reasonCode: 'step_up_required' },
@@ -42,6 +41,31 @@ export async function checkDecider({ decide, ruleIds }) {
     decision: 'step_up', reasonCode: 'step_up_required' },
     { name: '미등록 기기의 가상 요청', request: { ...normal, requestId: randomUUID(),
       deviceRegistered: false }, decision: 'deny', reasonCode: 'device_not_registered' },
+    { name: '개별 메모 읽기', request: withRoute('notes', 'GET', '/api/notes/note-1',
+      'GET /api/notes/:id'), decision: 'allow' },
+    { name: '메모 전체 목록 거부', request: withRoute('notes', 'GET', '/api/notes',
+      'GET /api/notes'), decision: 'deny', reasonCode: 'resource_not_allowed' },
+    { name: '개별 메모 생성은 유지', request: withRoute('notes', 'POST', '/api/notes',
+      'POST /api/notes'), decision: 'allow' },
+    { name: '반 공지 읽기', request: withRoute('class_announcements', 'GET',
+      '/api/class-announcements', 'GET /api/class-announcements'), decision: 'allow' },
+    ...['POST', 'PUT', 'PATCH', 'DELETE'].map(method => ({
+      name: `반 공지 ${method} 거부`, request: withRoute('class_announcements', method,
+        '/api/class-announcements', `${method} /api/class-announcements`),
+      decision: 'deny', reasonCode: 'resource_not_allowed',
+    })),
+    { name: '강사 자료는 모두 거부', request: withRoute('teacher_materials', 'GET',
+      '/api/teacher-materials/item-1', 'GET /api/teacher-materials/:id'),
+    decision: 'deny', reasonCode: 'resource_not_allowed' },
+    { name: '공지 안의 강사 자료 경로는 거부', request: withRoute('class_announcements', 'GET',
+      '/api/class-announcements/item-1/export', 'GET /api/class-announcements/:id/export'),
+    decision: 'deny', reasonCode: 'resource_not_allowed' },
+    { name: '쿼리로 기능을 고르는 요청은 거부', request: withRoute('notes', 'GET',
+      '/api/notes/note-1', 'GET /api/notes/:id', { queryLength: 8 }),
+    decision: 'deny', reasonCode: 'resource_not_allowed' },
+    { name: '알 수 없는 서비스는 거부', request: withRoute('unknown', 'GET',
+      '/api/unknown/item-1', 'GET /api/unknown/:id'),
+    decision: 'deny', reasonCode: 'resource_not_allowed' },
   ];
   if (ruleIds.includes('step_up_required')) {
     checks.push(

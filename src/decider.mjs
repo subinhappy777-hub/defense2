@@ -1,7 +1,12 @@
 // ALEPH SDP 엔진이 확인한 요청만 받는 학생 판정기입니다.
 // 등록된 기기에서만 자료실 요청을 허용합니다.
 // 요청 본문의 userId, role, 기기 키, 토큰을 별도로 믿거나 저장하지 마세요.
-export const RULE_IDS = Object.freeze(['device_registered', 'step_up_required']);
+export const RULE_IDS = Object.freeze(['device_registered', 'step_up_required', 'resource_zones']);
+export const RESOURCE_IDS = Object.freeze({
+  personalNotes: 'notes',
+  classAnnouncements: 'class_announcements',
+  teacherMaterials: 'teacher_materials',
+});
 
 const SIGNAL_KEYS = 'hour,network,region,source';
 const EVENT_KEYS = 'ageSeconds,count,kind';
@@ -36,8 +41,56 @@ function readEngineContext(request) {
   return { source: signals.source, signals, recentEvents };
 }
 
+function hasOneResourceId(path, prefix) {
+  if (typeof path !== 'string' || !path.startsWith(`${prefix}/`)) return false;
+  const encodedId = path.slice(prefix.length + 1);
+  if (!encodedId || /[/?#\\]/u.test(encodedId) || /%(?:2f|5c)/iu.test(encodedId)) return false;
+  try {
+    const id = decodeURIComponent(encodedId);
+    return Boolean(id) && id !== '.' && id !== '..' && !/[\\/]/u.test(id);
+  } catch {
+    return false;
+  }
+}
+
+function resourcePathAllowed(request) {
+  const { service, method, path, route } = request ?? {};
+  if (request?.queryLength !== 0) return false;
+
+  if (service === RESOURCE_IDS.personalNotes) {
+    if (method === 'POST') return path === '/api/notes' && route === 'POST /api/notes';
+    return ['GET', 'PUT', 'DELETE'].includes(method)
+      && route === `${method} /api/notes/:id`
+      && hasOneResourceId(path, '/api/notes');
+  }
+
+  if (service === RESOURCE_IDS.classAnnouncements && method === 'GET') {
+    return (path === '/api/class-announcements' && route === 'GET /api/class-announcements')
+      || (route === 'GET /api/class-announcements/:id'
+        && hasOneResourceId(path, '/api/class-announcements'));
+  }
+
+  // Teacher material access and unknown services are always denied by the decider.
+  return false;
+}
+
+function reply(request, decision, reasonCode, ruleIds) {
+  return {
+    schema: 'aleph.decision.v1',
+    requestId: request?.requestId ?? null,
+    decision,
+    reasonCode,
+    ruleIds,
+  };
+}
+
 export async function decide(request) {
   const registered = request?.deviceRegistered === true;
+  if (!registered) return reply(request, 'deny', 'device_not_registered', [RULE_IDS[0]]);
+  if (!resourcePathAllowed(request)) {
+    return reply(request, 'deny', 'resource_not_allowed', [RULE_IDS[0], RULE_IDS[2]]);
+  }
+
   const context = readEngineContext(request);
   const recentConfirmation = request?.stepUp?.verified === true
     && Number.isFinite(request.stepUp.authAgeSeconds)
@@ -51,14 +104,9 @@ export async function decide(request) {
       && event.ageSeconds <= 300 && event.count >= 10);
   const requiresStepUp = !context || context.source !== 'judge_fixture'
     || (unusualTime && newNetwork && manyRecentReads);
-  const allow = registered && (!requiresStepUp || recentConfirmation);
-  const stepUp = registered && requiresStepUp && !recentConfirmation;
-  return {
-    schema: 'aleph.decision.v1',
-    requestId: request?.requestId ?? null,
-    decision: !registered ? 'deny' : stepUp ? 'step_up' : allow ? 'allow' : 'deny',
-    reasonCode: !registered ? 'device_not_registered' : stepUp ? 'step_up_required' : 'approved',
-    ruleIds: !registered ? [RULE_IDS[0]] : stepUp || requiresStepUp
-      ? [RULE_IDS[0], RULE_IDS[1]] : [RULE_IDS[0]],
-  };
+  const rules = [RULE_IDS[0], RULE_IDS[2], ...(requiresStepUp ? [RULE_IDS[1]] : [])];
+  if (requiresStepUp && !recentConfirmation) {
+    return reply(request, 'step_up', 'step_up_required', rules);
+  }
+  return reply(request, 'allow', 'approved', rules);
 }

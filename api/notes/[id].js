@@ -1,8 +1,13 @@
 import { authorize, databaseRequest, validUuid, sendDatabaseError } from '../notes.js';
 
 function routeId(request) {
-  const value = request.query?.id;
-  return Array.isArray(value) ? value[0] : value;
+  if (typeof request.url !== 'string') return null;
+  let pathname;
+  try { pathname = new URL(request.url, 'https://local.invalid').pathname; }
+  catch { return null; }
+  if (pathname.includes('%') || pathname.includes('\\')) return null;
+  const match = /^\/api\/notes\/([^/]+)$/u.exec(pathname);
+  return match?.[1] ?? null;
 }
 
 export default async function handler(request, response) {
