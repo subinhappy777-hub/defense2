@@ -58,16 +58,19 @@ function resourcePathAllowed(request) {
   if (request?.queryLength !== 0) return false;
 
   if (service === RESOURCE_IDS.personalNotes) {
-    if (method === 'POST') return path === '/api/notes' && route === 'POST /api/notes';
+    const notePrefixes = ['/notes', '/api/notes'];
+    if (method === 'POST') return notePrefixes.some(prefix =>
+      path === prefix && route === `POST ${prefix}`);
     return ['GET', 'PUT', 'DELETE'].includes(method)
-      && route === `${method} /api/notes/:id`
-      && hasOneResourceId(path, '/api/notes');
+      && notePrefixes.some(prefix => route === `${method} ${prefix}/:id`
+        && hasOneResourceId(path, prefix));
   }
 
   if (service === RESOURCE_IDS.classAnnouncements && method === 'GET') {
-    return (path === '/api/class-announcements' && route === 'GET /api/class-announcements')
-      || (route === 'GET /api/class-announcements/:id'
-        && hasOneResourceId(path, '/api/class-announcements'));
+    const announcementPrefixes = ['/class-announcements', '/api/class-announcements'];
+    return announcementPrefixes.some(prefix =>
+      (path === prefix && route === `GET ${prefix}`)
+        || (route === `GET ${prefix}/:id` && hasOneResourceId(path, prefix)));
   }
 
   // Teacher material access and unknown services are always denied by the decider.
