@@ -1,6 +1,6 @@
-# BYTE BACK 방어전 시작 틀 R5 · 9단계
+# BYTE BACK 방어전 시작 틀 R5 · 10단계
 
-이 저장소는 BYTE BACK 방어전 9단계 자료실입니다. Supabase 학습 테이블의 메모는 가상 자료만 사용합니다. 실제 학생 자료, 토큰, 비밀키를 넣지 마세요.
+이 저장소는 BYTE BACK 방어전 10단계 자료실입니다. Supabase 학습 테이블의 메모는 가상 자료만 사용합니다. 실제 학생 자료, 토큰, 비밀키를 넣지 마세요.
 
 ## 2~5단계 자료 흐름
 
@@ -28,7 +28,7 @@ Supabase Secret 키가 사용하는 `service_role`에는 서버 함수가 자료
 
 `public/data.json`은 배포 파일에서 제거되어 `/data.json`에는 메모가 제공되지 않습니다. 메모가 필요한 화면은 `/api/notes`를 사용합니다.
 
-`aleph.config.json`에는 단계 9, GitHub 저장소, Vercel 공개 주소, 원본 REST API의 쿼리 없는 HTTPS 주소, 판정기 허용 경로가 기록되어 있습니다. 작업 트리가 깨끗하고 로컬 `bundle-notes.json`에 이번 단계 설명이 있으면 `npm run bundle`로 제출 묶음을 만들 수 있습니다. `bundle-notes.json`과 `artifacts/submission.json`은 커밋하지 않습니다. 로컬에서 화면 빌드만 확인할 때는 `npm run build -- --local`을 사용합니다. 로컬 빌드는 배포나 심판 판정을 증명하지 않습니다.
+`aleph.config.json`에는 단계 10, GitHub 저장소, Vercel 공개 주소, 원본 REST API의 쿼리 없는 HTTPS 주소, 판정기 허용 경로가 기록되어 있습니다. 작업 트리가 깨끗하고 로컬 `bundle-notes.json`에 이번 단계 설명이 있으면 `npm run bundle`로 제출 묶음을 만들 수 있습니다. `bundle-notes.json`과 `artifacts/submission.json`은 커밋하지 않습니다. 로컬에서 화면 빌드만 확인할 때는 `npm run build -- --local`을 사용합니다. 로컬 빌드는 배포나 심판 판정을 증명하지 않습니다.
 
 ## 6단계 등록 기기 판정 연습
 
@@ -51,6 +51,16 @@ Supabase Secret 키가 사용하는 `service_role`에는 서버 함수가 자료
 ## 9단계 가상 조회 폭주 탐지
 
 `src/detect.mjs`는 계약의 사건에서 `at`, `method`, `identity.sub`만 읽습니다. 같은 가명 사용자의 GET이 어느 10분 구간에서든 120건을 넘을 때만 `{action: "propose_revocation", reasonCode: "burst_read", subject: sub}`를 반환하며, 나머지는 `{action: "observe"}`입니다. 실행 순서는 `npm run detect:test` 다음 `npm run bundle`입니다. 탐지 시험은 120건·121건 경계, 서로 다른 사용자, 10분 밖으로 흩어진 조회를 확인합니다. 토큰·기기·지역·메모 내용은 읽거나 기록하지 않습니다. 이 가상 사건 연습은 운영 반 엔진의 사건 전달이나 실제 권한 회수를 연결·증명하지 않습니다.
+
+## 10단계 안전 정책 사본과 시험 복원
+
+9단계 저장점 `d39f10548b2f8bf9fca7622c48323643d25fb343`의 `src/decider.mjs`, `aleph.config.json`의 `allowedRoutes`, DB 권한 정책 요약을 `backups/step-9/`에 사본으로 보존했습니다. `manifest.json` SHA-256은 `c3d3592e20386f42948184cb5a30b27a4186d595eb6e67c0db6fb5a4e391ce6c`입니다. 탐지·복구 연습은 먼저 사본과 해시를 검증하고, 없거나 다르면 중단합니다. DB 정책 요약은 README에 기록된 2026-12-09 권한 확인과 SQL 정책 파일의 해시를 담으며 이번 사본 생성 때 운영 DB를 다시 조회하지 않았습니다.
+
+시험 정책만 바꾸고 되돌리는 재현 순서: `node scripts/policy-recovery.mjs preview-attack`으로 예상 변경을 확인 → `node scripts/policy-recovery.mjs simulate --apply` → `node scripts/policy-recovery.mjs diff` → `node scripts/policy-recovery.mjs preview-restore`로 복원 버전과 변경 경로를 확인 → `node scripts/policy-recovery.mjs restore --apply` → `node scripts/policy-recovery.mjs verify`. 이 연습은 시험 사본에 `GET /api/notes` 허용 경로 한 건만 추가했다가 제거합니다. `src/decider.mjs`, 실제 설정, DB, 다른 서비스 정책은 변경하지 않고 감사 기록은 추가만 합니다.
+
+시험 메모 백업·복구 화면은 `/recovery.html`입니다. 서비스는 `public.learning_notes`, 백업 복원 메서드·경로는 `POST /api/notes`이며 서버가 로그인한 소유자를 설정합니다. 이 화면은 B 계정 세션 ID와 백업의 owner ID, 메모 ID, 본문 SHA-256을 대조합니다. 내용 해시가 다르거나 대상이 다른 소유자 자료이면 중단하고, 대상이 이미 같은 해시이면 아무것도 쓰지 않습니다. 대상이 없을 때만 한 건을 POST하고 다시 읽어 확인합니다. 백업 파일 `b-virtual-note-backup.json`은 `.local-backups/step-10/`에만 두며 Git이나 제출 JSON에 넣지 않습니다. README의 실제 대상 ID·owner·SHA-256은 B 계정의 백업을 만든 뒤 확인해 기록합니다. 현재는 공유 브라우저에서 B 세션을 확인할 수 없어 대상 메모 백업·복구는 미실행입니다.
+
+복구 후 재시험 순서: `npm run decider:test`(자기 메모 허용·다른 구역 거부), `npm run fixture:7`, `npm run detect:test`, 로그인 계정에서 `/api/notes/:id` 자기 메모 GET, A 계정에서 B 메모 ID GET 거부 확인. 현재 브라우저 세션을 통한 A/B 직접 API 재시험은 미실행이며, 가상 시험 결과를 실측으로 기록하지 않습니다.
 
 ## 2단계 당시의 가상 메모 검색 기록
 

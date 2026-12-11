@@ -1,0 +1,11 @@
+{
+  "schema": "byteback.safe-policy.v1",
+  "sourceCommit": "d39f10548b2f8bf9fca7622c48323643d25fb343",
+  "step": 9,
+  "createdAt": "2026-12-11T07:54:09.520Z",
+  "files": {
+    "decider.mjs": "087246ef63e4e6d2ff70d917b2d632b903bc97eec390e70d2976ed5cbd58446c",
+    "allowed-routes.json": "7ab35f680b40ac78d2f4d35f15fd886bf197268498abc35c81e720fa9a443a96",
+    "database-access-policy.json": "b649888949879f8581443d0d01c6af5c22d09fcc76fb5539167e4ff79eca1cd9"
+  }
+}

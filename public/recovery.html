@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BYTE BACK · 가상 메모 복구</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #101820; color: #eef4fb; }
+    body { max-width: 760px; margin: 0 auto; padding: 28px 18px 56px; }
+    main { padding: 24px; border: 1px solid #35485a; border-radius: 14px; background: #172638; }
+    h1 { margin-top: 0; }
+    section { margin-top: 22px; padding-top: 18px; border-top: 1px solid #405469; }
+    button, select, input { max-width: 100%; padding: 10px 12px; border-radius: 8px; font: inherit; }
+    button { border: 0; background: #8ad8df; color: #10202b; font-weight: 700; cursor: pointer; }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    select, input { border: 1px solid #62768a; background: #0f1c29; color: inherit; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .notice { color: #d1ddeb; line-height: 1.6; }
+    #status { min-height: 2em; white-space: pre-wrap; overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>가상 메모 복구 도구</h1>
+    <p class="notice">B 시험 계정으로 로그인한 뒤 사용하세요. 이 화면은 메모 본문을 표시하거나 기록하지 않습니다. 백업 파일은 비공개로 보관하고 Git에 추가하지 마세요. 복구는 기존 소유자 제한 API만 사용합니다.</p>
+
+    <section aria-labelledby="backup-heading">
+      <h2 id="backup-heading">내 메모 한 건 백업</h2>
+      <div class="row">
+        <button id="load-notes" type="button">내 메모 ID 읽기</button>
+        <select id="note-ids" aria-label="복구할 메모 ID" disabled></select>
+        <button id="save-backup" type="button" disabled>비공개 백업 파일 저장</button>
+      </div>
+    </section>
+
+    <section aria-labelledby="restore-heading">
+      <h2 id="restore-heading">백업 한 건 복원</h2>
+      <div class="row">
+        <input id="backup-file" type="file" accept="application/json,.json" aria-label="비공개 백업 파일">
+        <button id="restore" type="button" disabled>해시 확인 후 복원</button>
+      </div>
+      <p class="notice">현재 계정 ID, 메모 ID, 본문 SHA-256을 먼저 대조합니다. 기존 대상이 같은 해시이면 변경하지 않고, 다른 내용이면 중단합니다. 대상이 없을 때만 POST /api/notes 한 건을 만들고 다시 읽어 검증합니다.</p>
+    </section>
+    <p id="status" role="status" aria-live="polite"></p>
+  </main>
+
+  <script type="module">
+    const status = document.querySelector('#status');
+    const listButton = document.querySelector('#load-notes');
+    const noteSelect = document.querySelector('#note-ids');
+    const backupButton = document.querySelector('#save-backup');
+    const fileInput = document.querySelector('#backup-file');
+    const restoreButton = document.querySelector('#restore');
+    let currentUser = null;
+    let notesById = new Map();
+
+    function message(text) { status.textContent = text; }
+    async function jsonResponse(response) {
+      try { return await response.json(); } catch { return null; }
+    }
+    async function sessionUser() {
+      const response = await fetch('/api/auth/session', { cache: 'no-store', credentials: 'same-origin' });
+      const payload = await jsonResponse(response);
+      const user = payload?.user;
+      if (!response.ok || typeof user?.id !== 'string' || !user.id) {
+        throw new Error('로그인 세션을 확인할 수 없습니다. B 계정으로 로그인한 뒤 다시 시도하세요.');
+      }
+      return user;
+    }
+    async function sha256(text) {
+      const bytes = new TextEncoder().encode(text);
+      const digest = await crypto.subtle.digest('SHA-256', bytes);
+      return [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, '0')).join('');
+    }
+    async function readNote(id) {
+      const response = await fetch(`/api/notes/${encodeURIComponent(id)}`, {
+        cache: 'no-store', credentials: 'same-origin',
+      });
+      return { response, payload: await jsonResponse(response) };
+    }
+
+    listButton.addEventListener('click', async () => {
+      listButton.disabled = true;
+      try {
+        currentUser = await sessionUser();
+        const response = await fetch('/api/notes', { cache: 'no-store', credentials: 'same-origin' });
+        const notes = await jsonResponse(response);
+        if (!response.ok || !Array.isArray(notes)) throw new Error('내 메모 목록을 읽지 못했습니다.');
+        notesById = new Map(notes.filter(note => typeof note?.id === 'string').map(note => [note.id, note]));
+        noteSelect.replaceChildren(...[...notesById.keys()].sort().map(id => new Option(id, id)));
+        noteSelect.disabled = notesById.size === 0;
+        backupButton.disabled = notesById.size === 0;
+        message(notesById.size ? `메모 ID ${notesById.size}건을 확인했습니다. 본문은 화면에 표시하지 않았습니다.` : '복사할 메모가 없습니다.');
+      } catch (error) {
+        message(error.message);
+      } finally {
+        listButton.disabled = false;
+      }
+    });
+
+    backupButton.addEventListener('click', async () => {
+      backupButton.disabled = true;
+      try {
+        currentUser = await sessionUser();
+        const id = noteSelect.value;
+        const { response, payload } = await readNote(id);
+        if (!response.ok || payload?.id !== id || typeof payload.title !== 'string'
+            || typeof payload.body !== 'string') throw new Error('선택한 메모를 안전하게 읽지 못했습니다.');
+        const backup = {
+          schema: 'byteback.private-note.v1',
+          service: 'public.learning_notes',
+          method: 'POST',
+          path: '/api/notes',
+          note: { id, ownerId: currentUser.id, title: payload.title, body: payload.body },
+          contentSha256: await sha256(payload.body),
+        };
+        const blob = new Blob([`${JSON.stringify(backup, null, 2)}\n`], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'b-virtual-note-backup.json';
+        link.click();
+        URL.revokeObjectURL(url);
+        message(`비공개 백업 저장 요청 완료 · ID ${id} · owner ${currentUser.id} · SHA-256 ${backup.contentSha256}`);
+      } catch (error) {
+        message(error.message);
+      } finally {
+        backupButton.disabled = false;
+      }
+    });
+
+    fileInput.addEventListener('change', () => { restoreButton.disabled = !fileInput.files?.length; });
+    restoreButton.addEventListener('click', async () => {
+      restoreButton.disabled = true;
+      try {
+        currentUser = await sessionUser();
+        const file = fileInput.files?.[0];
+        if (!file || file.size > 1024 * 1024) throw new Error('백업 파일이 없거나 허용 크기(1MB)를 넘었습니다.');
+        const backup = JSON.parse(await file.text());
+        const expectedKeys = 'contentSha256,method,note,path,schema,service';
+        if (!backup || typeof backup !== 'object' || Array.isArray(backup)
+            || Object.keys(backup).sort().join(',') !== expectedKeys
+            || backup.schema !== 'byteback.private-note.v1'
+            || backup.service !== 'public.learning_notes' || backup.method !== 'POST'
+            || backup.path !== '/api/notes' || !backup.note || typeof backup.note !== 'object'
+            || Array.isArray(backup.note)
+            || Object.keys(backup.note).sort().join(',') !== 'body,id,ownerId,title'
+            || typeof backup.note.id !== 'string' || typeof backup.note.ownerId !== 'string'
+            || typeof backup.note.title !== 'string' || typeof backup.note.body !== 'string') {
+          throw new Error('백업 형식이 계약과 다릅니다. 복원을 중단했습니다.');
+        }
+        const actualHash = await sha256(backup.note.body);
+        if (actualHash !== backup.contentSha256 || currentUser.id !== backup.note.ownerId) {
+          throw new Error('ID·소유자·내용 해시가 맞지 않습니다. 복원을 중단했습니다.');
+        }
+        const existing = await readNote(backup.note.id);
+        if (existing.response.ok) {
+          if (existing.payload?.id !== backup.note.id
+              || await sha256(existing.payload?.body ?? '') !== backup.contentSha256) {
+            throw new Error('같은 ID의 기존 내용이 다릅니다. 다른 자료를 보존하기 위해 중단했습니다.');
+          }
+          message(`이미 백업과 같은 메모가 있습니다 · ID ${backup.note.id} · owner ${currentUser.id} · SHA-256 ${actualHash} · POST 생략`);
+          return;
+        }
+        if (existing.response.status !== 404 || existing.payload?.error !== 'NOTE_NOT_FOUND') {
+          throw new Error('현재 메모 상태를 확인하지 못했습니다. 복원을 중단했습니다.');
+        }
+        const created = await fetch('/api/notes', {
+          method: 'POST', credentials: 'same-origin', cache: 'no-store',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: backup.note.id, title: backup.note.title, body: backup.note.body }),
+        });
+        const createdPayload = await jsonResponse(created);
+        if (created.status !== 201 || createdPayload?.id !== backup.note.id) {
+          throw new Error('복원 POST가 완료되지 않았습니다. 서버 응답은 기록하지 않았습니다.');
+        }
+        const verified = await readNote(backup.note.id);
+        if (!verified.response.ok || verified.payload?.id !== backup.note.id
+            || await sha256(verified.payload?.body ?? '') !== backup.contentSha256
+            || currentUser.id !== backup.note.ownerId) {
+          throw new Error('복원 후 ID·소유자·내용 해시 검증에 실패했습니다.');
+        }
+        message(`복원 검증 통과 · ID ${backup.note.id} · owner ${currentUser.id} · SHA-256 ${actualHash} · POST /api/notes`);
+      } catch (error) {
+        message(error.message);
+      } finally {
+        restoreButton.disabled = !fileInput.files?.length;
+      }
+    });
+  </script>
+</body>
+</html>

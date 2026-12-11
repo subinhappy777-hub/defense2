@@ -1,0 +1,26 @@
+[
+  {
+    "method": "POST",
+    "path": "/api/notes"
+  },
+  {
+    "method": "GET",
+    "path": "/api/notes/:id"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/notes/:id"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/notes/:id"
+  },
+  {
+    "method": "GET",
+    "path": "/api/class-announcements"
+  },
+  {
+    "method": "GET",
+    "path": "/api/class-announcements/:id"
+  }
+]

@@ -1,0 +1,31 @@
+{
+  "resource": "public.learning_notes",
+  "rlsEnabled": true,
+  "privileges": {
+    "PUBLIC": [],
+    "anon": [],
+    "authenticated": [],
+    "service_role": [
+      "SELECT",
+      "INSERT",
+      "UPDATE",
+      "DELETE"
+    ]
+  },
+  "sourceFiles": {
+    "readGrant": {
+      "path": "sql/step-2-service-role-read.sql",
+      "sha256": "798ab7a1f7f6a834f059b837bde5a8fdca20d8e46160dd83c5376449a0550ca6"
+    },
+    "crudGrant": {
+      "path": "sql/step-3-service-role-crud.sql",
+      "sha256": "0d9c0eb83f0a96fc59cb75ea7629fe4c6e79f645a9d113295a8d82d646aeca42"
+    },
+    "browserRoleRevocation": {
+      "path": "sql/step-5-revoke-direct-access.sql",
+      "sha256": "51d4ffb217ebcba35eaa6adc4ce5bd2e4ebcd9270dd9ca87170daf1604a8bca7"
+    }
+  },
+  "lastRecordedLiveVerification": "2026-12-09",
+  "liveDatabaseRecheckedForThisSnapshot": false
+}
