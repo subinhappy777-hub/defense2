@@ -1,6 +1,6 @@
-# BYTE BACK 방어전 시작 틀 R5 · 8단계
+# BYTE BACK 방어전 시작 틀 R5 · 9단계
 
-이 저장소는 BYTE BACK 방어전 8단계 자료실입니다. Supabase 학습 테이블의 메모는 가상 자료만 사용합니다. 실제 학생 자료, 토큰, 비밀키를 넣지 마세요.
+이 저장소는 BYTE BACK 방어전 9단계 자료실입니다. Supabase 학습 테이블의 메모는 가상 자료만 사용합니다. 실제 학생 자료, 토큰, 비밀키를 넣지 마세요.
 
 ## 2~5단계 자료 흐름
 
@@ -28,7 +28,7 @@ Supabase Secret 키가 사용하는 `service_role`에는 서버 함수가 자료
 
 `public/data.json`은 배포 파일에서 제거되어 `/data.json`에는 메모가 제공되지 않습니다. 메모가 필요한 화면은 `/api/notes`를 사용합니다.
 
-`aleph.config.json`에는 단계 8, GitHub 저장소, Vercel 공개 주소, 원본 REST API의 쿼리 없는 HTTPS 주소, 판정기 허용 경로가 기록되어 있습니다. 작업 트리가 깨끗하고 로컬 `bundle-notes.json`에 이번 단계 설명이 있으면 `npm run bundle`로 제출 묶음을 만들 수 있습니다. `bundle-notes.json`과 `artifacts/submission.json`은 커밋하지 않습니다. 로컬에서 화면 빌드만 확인할 때는 `npm run build -- --local`을 사용합니다. 로컬 빌드는 배포나 심판 판정을 증명하지 않습니다.
+`aleph.config.json`에는 단계 9, GitHub 저장소, Vercel 공개 주소, 원본 REST API의 쿼리 없는 HTTPS 주소, 판정기 허용 경로가 기록되어 있습니다. 작업 트리가 깨끗하고 로컬 `bundle-notes.json`에 이번 단계 설명이 있으면 `npm run bundle`로 제출 묶음을 만들 수 있습니다. `bundle-notes.json`과 `artifacts/submission.json`은 커밋하지 않습니다. 로컬에서 화면 빌드만 확인할 때는 `npm run build -- --local`을 사용합니다. 로컬 빌드는 배포나 심판 판정을 증명하지 않습니다.
 
 ## 6단계 등록 기기 판정 연습
 
@@ -47,6 +47,10 @@ Supabase Secret 키가 사용하는 `service_role`에는 서버 함수가 자료
 `src/decider.mjs`의 `RESOURCE_IDS`는 메모(`notes`), 반 공지(`class_announcements`), 강사 자료(`teacher_materials`)를 서로 다른 서비스 ID로 구분합니다. 등록 기기 규칙과 7단계 추가 확인 규칙을 유지하며, 개별 메모 경로만 판정기에서 허용하고 메모 전체 목록·알 수 없는 경로·쿼리 사용은 거부합니다. 메모 생성은 기존 화면을 위해 유지합니다. 반 공지는 읽기만 판정기에서 허용하고, 쓰기와 강사 자료는 거부합니다. 요청 역할은 권한 근거로 사용하지 않습니다.
 
 현재 자료 DB와 서버 API에는 개인 메모만 구현되어 있고 강사 역할 저장소나 공지 API는 없습니다. 따라서 강사 권한을 추측해 만들지 않았습니다. 실제 메모 API는 로그인 검증 후 목록·단건·수정·삭제 조회에 검증된 사용자 ID와 저장된 `owner_id`를 함께 적용하고, 생성 시 소유자를 서버에서 설정합니다. 단건 API는 정확한 경로에서 ID를 읽으며 쿼리의 ID를 권한 선택에 쓰지 않습니다. 다른 소유자의 메모는 자료를 반환하지 않고 `404 NOTE_NOT_FOUND`를 돌려줍니다. 이 단계의 로컬 판정 연습은 `npm run decider:test`이며, 확인 순서는 등록 기기 정상 요청 통과 → 개별 메모 허용 → 전체 목록 거부 → 공지 읽기 허용·쓰기 거부 → 강사 자료·알 수 없는 경로 거부입니다. 이어서 `npm run bundle`로 제출 묶음을 생성합니다. 로컬 연습은 실제 심판 판정이나 두 계정 간 실측 증거가 아닙니다.
+
+## 9단계 가상 조회 폭주 탐지
+
+`src/detect.mjs`는 계약의 사건에서 `at`, `method`, `identity.sub`만 읽습니다. 같은 가명 사용자의 GET이 어느 10분 구간에서든 120건을 넘을 때만 `{action: "propose_revocation", reasonCode: "burst_read", subject: sub}`를 반환하며, 나머지는 `{action: "observe"}`입니다. 실행 순서는 `npm run detect:test` 다음 `npm run bundle`입니다. 탐지 시험은 120건·121건 경계, 서로 다른 사용자, 10분 밖으로 흩어진 조회를 확인합니다. 토큰·기기·지역·메모 내용은 읽거나 기록하지 않습니다. 이 가상 사건 연습은 운영 반 엔진의 사건 전달이나 실제 권한 회수를 연결·증명하지 않습니다.
 
 ## 2단계 당시의 가상 메모 검색 기록
 
