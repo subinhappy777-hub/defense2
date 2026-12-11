@@ -1,0 +1,21 @@
+{
+  "schema": "aleph.xdr.patterns.v1",
+  "source": "https://attack.mitre.org/techniques/T1190/",
+  "patterns": [
+    {
+      "name": "sql_syntax_in_parameter",
+      "condition": "T1190 경보의 요청 인자에 명확한 SQL 연산·구문이 있으면 같은 출발 주소에서 8건 이상은 block 후보, 적은 횟수나 따옴표 하나처럼 약한 표시는 alert 후보로 본다.",
+      "evidence": "MITRE ATT&CK T1190은 외부 공개 앱의 취약점을 이용한 초기 접근을 설명하며, 웹·데이터베이스 앱도 대상이 될 수 있습니다."
+    },
+    {
+      "name": "script_tag_in_parameter",
+      "condition": "T1190 경보의 요청 인자에 실제 script 태그 또는 명시된 스크립트 삽입 표식이 있으면 같은 출발 주소에서 8건 이상 반복될 때 block 후보, 단발은 alert 후보로 본다.",
+      "evidence": "MITRE ATT&CK T1190은 인터넷에 노출된 웹 애플리케이션에 조작된 입력을 보내 취약점을 악용하는 형태를 다룹니다."
+    },
+    {
+      "name": "repeated_path_traversal",
+      "condition": "T1190 경보의 경로 인자에 ../ 또는 명시된 경로 거슬러 올라가기 표식이 있으면 같은 출발 주소에서 8건 이상 반복될 때 block 후보, 단발은 alert 후보로 본다.",
+      "evidence": "MITRE ATT&CK T1190은 공개 애플리케이션의 취약점 악용을 초기 접근 기법으로 분류합니다."
+    }
+  ]
+}

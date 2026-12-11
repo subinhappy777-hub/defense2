@@ -1,0 +1,16 @@
+{
+  "schema": "aleph.xdr.patterns.v1",
+  "source": "https://attack.mitre.org/techniques/T1110/",
+  "patterns": [
+    {
+      "name": "rapid_same_source_failures",
+      "condition": "T1110 경보에서 같은 출발 주소의 로그인 실패가 30건 이상이며 설명에 3분 이내의 짧은 시간이 명시되면 block 후보, 8건 이상이지만 시간·횟수가 덜 분명하면 alert 후보로 본다.",
+      "evidence": "MITRE ATT&CK T1110은 반복적으로 자격 증명을 추측해 계정에 접근하는 무차별 대입을 설명합니다."
+    },
+    {
+      "name": "same_password_across_accounts",
+      "condition": "T1110 경보의 같은 출발 주소가 같은 비밀번호를 여러 계정에 시도했다고 명시하면 block 후보로 본다. 계정 수가 구체적으로 적히지 않아도 복수 계정과 동일 비밀번호가 모두 명시되어야 한다.",
+      "evidence": "MITRE ATT&CK T1110에는 여러 계정에 비밀번호를 반복 시도하는 Password Spraying 하위 기법 T1110.003이 포함됩니다."
+    }
+  ]
+}

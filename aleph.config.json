@@ -1,0 +1,28 @@
+{
+  "step": 5,
+  "repoUrl": "https://github.com/subinhappy777-hub/choi-bujang-secret-vault",
+  "publicAppUrl": "https://choi-bujang-secret-vault-ten-brown.vercel.app",
+  "sampleMarker": "SAMPLE_NOTE_1",
+  "judgeIssuer": "https://aleph-judge-production.up.railway.app/defense/judge",
+  "identityProvider": {
+    "issuer": "https://olpvrqqaugigolulvopc.supabase.co/auth/v1",
+    "jwksUrl": "https://olpvrqqaugigolulvopc.supabase.co/auth/v1/.well-known/jwks.json",
+    "audience": "authenticated"
+  },
+  "allowedRoutes": [
+    { "method": "GET", "path": "/api/notes" },
+    { "method": "POST", "path": "/api/notes" },
+    { "method": "GET", "path": "/api/notes/:id" },
+    { "method": "PUT", "path": "/api/notes/:id" },
+    { "method": "DELETE", "path": "/api/notes/:id" },
+    { "method": "POST", "path": "/api/auth/login" },
+    { "method": "GET", "path": "/api/auth/session" },
+    { "method": "POST", "path": "/api/auth/logout" },
+    { "method": "POST", "path": "/api/auth/password-reset" },
+    { "method": "POST", "path": "/api/auth/recovery" },
+    { "method": "POST", "path": "/api/auth/recovery-update" }
+  ],
+  "originalApiUrl": "https://olpvrqqaugigolulvopc.supabase.co/rest/v1/learning_notes",
+  "restoreRoute": null
+}
+

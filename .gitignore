@@ -1,0 +1,9 @@
+artifacts/
+bundle-notes.json
+.local-backups/
+sql/step-2-learning-notes.sql
+.env
+.env.*
+node_modules/
+public/aleph.json
+

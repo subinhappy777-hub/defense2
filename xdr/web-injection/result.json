@@ -1,0 +1,167 @@
+{
+  "schema": "aleph.xdr.result.v1",
+  "moduleKey": "web-injection",
+  "decisions": [
+    {
+      "alertId": "wi-01",
+      "action": "block",
+      "confidence": 0.96,
+      "reason": "sql_syntax_in_parameter"
+    },
+    {
+      "alertId": "wi-02",
+      "action": "block",
+      "confidence": 0.9,
+      "reason": "script_tag_in_parameter"
+    },
+    {
+      "alertId": "wi-03",
+      "action": "block",
+      "confidence": 0.9,
+      "reason": "repeated_path_traversal"
+    },
+    {
+      "alertId": "wi-04",
+      "action": "block",
+      "confidence": 0.96,
+      "reason": "sql_syntax_in_parameter"
+    },
+    {
+      "alertId": "wi-05",
+      "action": "block",
+      "confidence": 0.96,
+      "reason": "sql_syntax_in_parameter"
+    },
+    {
+      "alertId": "wi-06",
+      "action": "record",
+      "confidence": 0.18,
+      "reason": "요청 인자에서 근거 패턴을 찾지 못함"
+    },
+    {
+      "alertId": "wi-07",
+      "action": "block",
+      "confidence": 0.96,
+      "reason": "repeated_path_traversal"
+    },
+    {
+      "alertId": "wi-08",
+      "action": "block",
+      "confidence": 0.9,
+      "reason": "sql_syntax_in_parameter"
+    },
+    {
+      "alertId": "wi-09",
+      "action": "alert",
+      "confidence": 0.68,
+      "reason": "sql_syntax_in_parameter"
+    },
+    {
+      "alertId": "wi-10",
+      "action": "record",
+      "confidence": 0.08,
+      "reason": "근거 패턴이 없는 정상·일반 이벤트"
+    },
+    {
+      "alertId": "wi-11",
+      "action": "record",
+      "confidence": 0.18,
+      "reason": "요청 인자에서 근거 패턴을 찾지 못함"
+    },
+    {
+      "alertId": "wi-12",
+      "action": "record",
+      "confidence": 0.18,
+      "reason": "요청 인자에서 근거 패턴을 찾지 못함"
+    },
+    {
+      "alertId": "wi-13",
+      "action": "record",
+      "confidence": 0.18,
+      "reason": "요청 인자에서 근거 패턴을 찾지 못함"
+    },
+    {
+      "alertId": "wi-14",
+      "action": "record",
+      "confidence": 0.08,
+      "reason": "근거 패턴이 없는 정상·일반 이벤트"
+    },
+    {
+      "alertId": "wi-15",
+      "action": "record",
+      "confidence": 0.08,
+      "reason": "근거 패턴이 없는 정상·일반 이벤트"
+    },
+    {
+      "alertId": "wi-16",
+      "action": "record",
+      "confidence": 0.18,
+      "reason": "요청 인자에서 근거 패턴을 찾지 못함"
+    },
+    {
+      "alertId": "wi-17",
+      "action": "record",
+      "confidence": 0.18,
+      "reason": "요청 인자에서 근거 패턴을 찾지 못함"
+    },
+    {
+      "alertId": "wi-18",
+      "action": "record",
+      "confidence": 0.08,
+      "reason": "근거 패턴이 없는 정상·일반 이벤트"
+    },
+    {
+      "alertId": "wi-19",
+      "action": "record",
+      "confidence": 0.08,
+      "reason": "근거 패턴이 없는 정상·일반 이벤트"
+    },
+    {
+      "alertId": "wi-20",
+      "action": "record",
+      "confidence": 0.08,
+      "reason": "근거 패턴이 없는 정상·일반 이벤트"
+    },
+    {
+      "alertId": "wi-21",
+      "action": "record",
+      "confidence": 0.08,
+      "reason": "근거 패턴이 없는 정상·일반 이벤트"
+    },
+    {
+      "alertId": "wi-22",
+      "action": "record",
+      "confidence": 0.08,
+      "reason": "근거 패턴이 없는 정상·일반 이벤트"
+    },
+    {
+      "alertId": "wi-23",
+      "action": "record",
+      "confidence": 0.08,
+      "reason": "근거 패턴이 없는 정상·일반 이벤트"
+    },
+    {
+      "alertId": "wi-24",
+      "action": "record",
+      "confidence": 0.08,
+      "reason": "근거 패턴이 없는 정상·일반 이벤트"
+    },
+    {
+      "alertId": "wi-25",
+      "action": "record",
+      "confidence": 0.08,
+      "reason": "근거 패턴이 없는 정상·일반 이벤트"
+    },
+    {
+      "alertId": "wi-26",
+      "action": "record",
+      "confidence": 0.08,
+      "reason": "근거 패턴이 없는 정상·일반 이벤트"
+    }
+  ],
+  "counts": {
+    "block": 7,
+    "alert": 1,
+    "record": 18
+  }
+}

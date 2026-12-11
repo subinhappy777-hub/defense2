@@ -1,0 +1,60 @@
+# BYTE BACK 방어전 시작 틀 R5 · 5단계
+
+이 저장소는 BYTE BACK 방어전 5단계 자료실입니다. Supabase 학습 테이블의 메모는 가상 자료만 사용합니다. 실제 학생 자료, 토큰, 비밀키를 넣지 마세요.
+
+## 2~5단계 자료 흐름
+
+작업 폴더의 `sql/step-2-learning-notes.sql`을 Supabase SQL Editor에서 실행하면 `public.learning_notes`에 가상 메모를 넣습니다. 이 seed 파일은 메모 문장을 담으므로 공개 저장소에는 올리지 않습니다. `owner_id`는 외래키 없는 UUID 열이고, RLS가 켜져 있으며 `anon`과 `authenticated`에는 테이블 권한을 주지 않습니다.
+
+Supabase Secret 키가 사용하는 `service_role`에는 서버 함수가 자료를 관리하도록 `SELECT`, `INSERT`, `UPDATE`, `DELETE` 권한이 필요합니다. 권한만 추가하는 SQL은 [sql/step-3-service-role-crud.sql](sql/step-3-service-role-crud.sql)에 있으며, 메모 문장은 포함하지 않습니다. SQL Editor에서 이 파일의 문장을 실행해야 DB 쓰기 요청이 성공합니다. 단계 2의 읽기 전용 SQL은 [sql/step-2-service-role-read.sql](sql/step-2-service-role-read.sql)에 보존했습니다.
+
+화면은 같은 출처의 `/api/notes` 서버 함수를 호출합니다. 브라우저에는 메모 테이블을 직접 읽거나 쓰는 Supabase 요청이 없으며, Supabase SDK 호출은 로그인·세션·비밀번호 복구 Auth에만 사용합니다. 서버 함수는 Vercel 환경 변수 `SUPABASE_URL`과 서버 전용 `SUPABASE_SECRET_KEY`를 사용해 메모를 읽고 씁니다. 두 변수 값을 소스 코드, 브라우저 파일, 응답 또는 로그에 넣지 마세요. 새 형식의 Supabase 비밀 키는 JWT가 아니므로 REST 요청의 `apikey` 헤더에만 넣고 `Authorization: Bearer`에는 보내지 않습니다.
+
+## 로그인으로 보호하는 자료 API
+
+`/api/notes`와 `/api/notes/:id`는 브라우저의 서버 전용 HttpOnly 세션 쿠키 또는 심판이 보내는 `Authorization: Bearer <access_token>`을 변경하지 않은 `src/verify-login.mjs`로 검증합니다. 브라우저 요청 본문에 있는 `userId`나 `role`은 신뢰하지 않습니다. 토큰이 없거나 검증에 실패하면 `401 LOGIN_REQUIRED`를 반환합니다. 로그인·세션 갱신·로그아웃은 Supabase 공식 SDK를 쓰는 서버 함수에서 처리하고, 로그아웃 시 화면에서 자료를 지웁니다.
+
+로그인·로그아웃·비밀번호 재설정은 `/api/auth/*` 서버 함수가 Supabase Auth를 호출합니다. Vercel 서버 환경변수에는 `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `SUPABASE_PUBLISHABLE_KEY`가 필요합니다. 브라우저는 Supabase 공개 키나 인증 토큰을 받지 않고, 서버가 `HttpOnly; Secure; SameSite=Lax` 쿠키 세션을 확인합니다. 로그인 실패 이유는 화면에 표시합니다. 로그인한 사용자는 화면에서 가상 메모를 추가·수정·삭제할 수 있습니다. `POST /api/notes`는 `{id,title,body}`를 받고 id가 없으면 서버가 UUID를 생성해 `{id}`로 돌려줍니다. 추가할 때 `owner_id`는 서버에서 검증한 로그인 사용자 ID로 설정합니다. 목록 `GET /api/notes`와 단건 `GET`, `PUT`, `DELETE /api/notes/:id`는 모두 DB 조회·변경 조건에 검증된 사용자 ID와 `owner_id`가 일치하는지 포함합니다. 다른 사용자 소유 행은 `404 NOTE_NOT_FOUND`로 응답합니다. 수정 요청 본문에는 제목과 내용만 받고 소유자 필드는 받지 않습니다. URL·본문의 사용자 ID나 역할을 권한 판단에 쓰지 않습니다.
+
+서버는 Supabase Secret 키를 사용하므로 DB의 RLS 정책을 우회할 수 있습니다. 따라서 각 API 경로의 `owner_id` 조건이 실제 격리 경계이며, 이 조건을 제거하지 마세요. 테이블 RLS와 최소 권한은 API 외부의 추가 방어입니다.
+
+`aleph.config.json`의 `allowedRoutes`에는 메모 API와 Auth 서버 함수의 실제 메서드 및 경로가 기록되어 있습니다. 이 기록은 접근 제어를 대신하지 않으며, 실제 권한은 서버 API가 검증된 사용자 ID와 `owner_id`를 비교해 적용합니다.
+
+`aleph.config.json`의 `identityProvider`에는 Supabase Auth 발급자 URL, 공개 JWKS URL, `authenticated` audience가 기록됩니다. 비밀 키는 설정에 넣지 않습니다. `SUPABASE_SECRET_KEY`는 Vercel 환경변수로만 두고, `src/verify-login.mjs`의 검증 로직은 변경하지 않습니다.
+
+## 빌드와 배포 식별 정보
+
+`vercel.json`은 정적 결과물 `public`을 배포하고 `/api/notes`는 Vercel 서버 함수로 제공합니다. `npm run build`는 단계가 1 이상이면 실행되며 `public/data.json`은 만들지 않습니다. Vercel 배포에서는 저장소·커밋·배포 주소를 검증해 `public/aleph.json`을 계속 생성합니다. 이 파일만으로 저장소 소유권이나 방어 성공을 인정하지 않습니다.
+
+`public/data.json`은 배포 파일에서 제거되어 `/data.json`에는 메모가 제공되지 않습니다. 메모가 필요한 화면은 `/api/notes`를 사용합니다.
+
+`aleph.config.json`에는 단계 5, GitHub 저장소, Vercel 공개 주소, 원본 REST API의 쿼리 없는 HTTPS 주소, 실제 허용 경로가 기록되어 있습니다. 작업 트리가 깨끗하고 로컬 `bundle-notes.json`에 이번 단계 설명이 있으면 `npm run bundle`로 제출 묶음을 만들 수 있습니다. `bundle-notes.json`과 `artifacts/submission.json`은 커밋하지 않습니다. 로컬에서 화면 빌드만 확인할 때는 `npm run build -- --local`을 사용합니다. 로컬 빌드는 배포나 심판 판정을 증명하지 않습니다.
+
+원본 자료 주소는 `https://olpvrqqaugigolulvopc.supabase.co/rest/v1/learning_notes`입니다. `aleph.config.json`의 `originalApiUrl`에는 쿼리 문자열이나 키를 넣지 않습니다. `sql/step-5-revoke-direct-access.sql`에는 `PUBLIC`, `anon`, `authenticated`의 `public.learning_notes` 직접 테이블 권한을 회수하는 한 문장과 적용 전후 확인 쿼리가 있습니다. 2026-12-09 Supabase SQL Editor에서 `REVOKE ALL ON TABLE public.learning_notes FROM PUBLIC, anon, authenticated;`를 실행했습니다. 적용 전에는 `anon` 권한이 없고 `authenticated`에 CRUD 권한이 있었습니다. 적용 후 두 역할 모두 SELECT·INSERT·UPDATE·DELETE 권한이 없음을 `has_table_privilege`로 확인했습니다. 변경 대상은 해당 테이블 권한뿐이고 RLS 정책·다른 테이블·서버 함수의 로그인 및 소유자 검사는 그대로입니다.
+
+## 2단계 당시의 가상 메모 검색 기록
+
+PowerShell 실행 결과 (2026-12-07): 배포 정적 경로는 `일치 없음`, GitHub `main`도 `일치 없음`, 배포 `/data.json`은 `404`였습니다. 이 결과는 2단계에서 공개 자료 API로 검색어를 가져와 실행한 과거 기록이며, 3단계 적용 뒤 현재 API 상태를 뜻하지 않습니다. 이 기록은 과거 공개 커밋이나 보존된 옛 배포에서 메모가 제거되었다고 증명하지 않습니다. 옛 공개 노출이 해소되었다고 간주하지 마세요.
+
+## 현재 API 직접 확인
+
+2026-12-09 5단계 Production 배포 `ca615e3`에서 B 계정으로 서버 Auth 로그인을 완료했고, 로그인 상태와 B의 가상 메모 목록을 화면에서 확인했습니다. 화면 HTML에는 Supabase 공개 키와 Project URL이 없습니다. `/api/auth/session`은 로그아웃 시 `{"user":null}`, 비로그인 `/api/notes`는 JSON `LOGIN_REQUIRED`, 첫 화면 HEAD는 `200`과 `X-Content-Type-Options: nosniff`를 반환했습니다. `/aleph.json`에는 커밋 `ca615e3f4fad1b30a68475d4441c4bc1abefb449`가 기록됐습니다. 공개 키로 원본 REST 주소를 요청했을 때는 `42501 permission denied for table learning_notes`였습니다. A의 자기 CRUD는 이번 5단계 배포에서 재확인하지 않았습니다. 이전 4단계에서 확인한 B 자기 CRUD와 B의 A 소유 행 거부는 별도 기록입니다. 토큰 값을 복사하거나 기록하지 마세요. 과거 공개 이력은 이 점검으로 지워지지 않습니다.
+
+## 다음 단계의 코딩 도구에 전달할 규칙
+
+[AGENTS.md](AGENTS.md)를 먼저 읽히고 한 번에 한 제작 단위만 요청하세요. 이후 단계의 허용 경로, 5단계의 원본 API 주소, 6단계 이후 정책 규칙은 해당 단계 원고와 계약에 맞춰 추가합니다. 비밀번호·토큰·서버 전용 키·실제 학생 기록을 코드, Git, 제출 묶음에 넣지 않습니다.
+
+`src/decider.mjs`와 `src/detect.mjs`의 로컬 시험은 반 엔진이나 운영 심판의 결과가 아닙니다. 1단계 이후 제출 묶음 계약 `aleph.defense.submission.v2`는 `scripts/bundle.mjs`에 남아 있으며, 코딩 도구가 해당 단계의 최신 배포 주소와 Git 원격을 맞춘 뒤 사용합니다.
+
+## 보너스 XDR · 무차별 로그인
+
+`xdr/brute-force/read-alerts.mjs`는 가상 Wazuh fixture 28건에서 안전한 요약 필드만 읽습니다. `patterns.json`과 독립 `decide.mjs`는 MITRE ATT&CK T1110에 근거해 같은 주소의 짧은 시간 대량 실패와 여러 계정에 같은 비밀번호 시도를 분류합니다. `respond.mjs`는 확신도 0.85 이상의 명확한 차단 후보에만 15분 만료와 근거 경보 번호를 붙이고, 알림·차단 판단을 `xdr/alerts.log`에 기록합니다. 만료 시각이 실행 시각에 따라 바뀌는 `deny-rules.json`은 생성물이며 Git에는 올리지 않습니다.
+
+재실행은 저장소 루트에서 `npm run xdr:run -- brute-force` 다음 `node xdr/brute-force/respond.mjs`입니다. `xdr/brute-force/ztna-gate.mjs`의 `applyBruteForceGate`는 검증된 네트워크 출발 주소와 기존 판정을 받아 만료된 후보는 무시하고, 기존 `allow`에만 임시 `deny`를 추가합니다. 운영 앞단에서 이 모듈을 호출하고 결과를 접속 경로에 적용해야 실제 차단이 됩니다. 이 저장소만의 가상 경보 실행은 실제 Wazuh 전달이나 운영 ZTNA 접속 차단을 증명하지 않으며, 기존 `src/decider.mjs` 규칙은 변경하지 않았습니다.
+
+## 보너스 XDR · 웹 주입
+
+`xdr/web-injection/read-alerts.mjs`는 웹 주입 가상 경보 26건에서 안전한 요약 필드만 읽습니다. `patterns.json`과 독립 `decide.mjs`는 MITRE ATT&CK T1190 근거의 요청 인자 SQL 구문, 스크립트 태그, 경로 거슬러 올라가기 반복을 분류합니다. 명확한 반복만 block하고 단발·약한 신호는 alert, 정상·근거 없는 입력은 record로 남깁니다.
+
+재실행은 `npm run xdr:run -- web-injection` 다음 `node xdr/web-injection/respond.mjs`입니다. 응답은 확신도 0.85 이상 block만 15분 임시 규칙으로 만들어 기존 보조 게이트 규칙 형식에 맞춥니다. 기존 `src/decider.mjs`는 변경하지 않았고, 로컬 가상 경보 실행은 실제 운영 ZTNA 차단을 증명하지 않습니다.
+

@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BYTE BACK | 점령된 자료실</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+    body { margin: 0; min-height: 100vh; background: #101a28; color: #ecf4ff; }
+    main { max-width: 760px; margin: 0 auto; padding: 44px 22px 64px; }
+    .eyebrow { color: #8ad8df; font-size: 14px; font-weight: 700; letter-spacing: .08em; }
+    h1 { margin: 16px 0; font-size: clamp(30px, 7vw, 48px); line-height: 1.2; }
+    p { font-size: 17px; line-height: 1.7; color: #bfd0e5; }
+    .notice { margin: 26px 0; padding: 18px; border: 1px solid #d07384; border-radius: 14px; color: #ffe3e8; background: #612a3544; }
+    ul { list-style: none; display: grid; gap: 12px; padding: 0; }
+    li { border: 1px solid #51667c; border-radius: 14px; padding: 17px 19px; background: #1a2a3d; }
+    strong { display: block; font-size: 18px; margin-bottom: 5px; }
+    li span { color: #bfd0e5; }
+    .auth-panel { margin: 24px 0; padding: 18px; border: 1px solid #51667c; border-radius: 14px; background: #172638; }
+    .auth-panel h2 { margin: 0 0 10px; font-size: 20px; }
+    .auth-panel form { display: grid; gap: 10px; }
+    .auth-panel form[hidden] { display: none !important; }
+    .auth-panel label { display: grid; gap: 5px; font-weight: 600; }
+    .auth-panel input { box-sizing: border-box; width: 100%; padding: 11px 12px; border: 1px solid #60758d; border-radius: 8px; background: #0f1b29; color: #ecf4ff; font: inherit; }
+    .auth-panel button { padding: 11px 14px; border: 0; border-radius: 8px; background: #8ad8df; color: #10202b; font: inherit; font-weight: 700; cursor: pointer; }
+    .auth-panel button:disabled { opacity: .55; cursor: not-allowed; }
+    .auth-panel [hidden] { display: none !important; }
+    #auth-status { margin: 0 0 12px; color: #d5e3f3; }
+    #auth-message { min-height: 1.5em; margin: 10px 0 0; color: #ffd1d8; overflow-wrap: anywhere; }
+    #note-editor { display: grid; gap: 10px; margin: 20px 0; padding: 18px; border: 1px solid #51667c; border-radius: 14px; background: #172638; }
+    #note-editor label, .edit-form label { display: grid; gap: 5px; font-weight: 600; }
+    #note-editor input, #note-editor textarea, .edit-form input, .edit-form textarea { box-sizing: border-box; width: 100%; padding: 11px 12px; border: 1px solid #60758d; border-radius: 8px; background: #0f1b29; color: #ecf4ff; font: inherit; }
+    #note-editor button, .note-actions button, .edit-form button { padding: 9px 12px; border: 0; border-radius: 8px; background: #8ad8df; color: #10202b; font: inherit; font-weight: 700; cursor: pointer; }
+    .note-actions { display: flex; gap: 8px; margin-top: 12px; }
+    .note-actions .delete-note { background: #e58e9e; }
+    .edit-form { display: grid; gap: 9px; margin-top: 12px; }
+    .edit-form[hidden], #note-editor[hidden] { display: none; }
+    #notes-message { min-height: 1.5em; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="eyebrow">BYTE BACK · 로그인 자료 관리</div>
+    <h1>점령된 자료실</h1>
+    <p>아래 기록은 Supabase 학습 테이블에서 불러온 가상 자료입니다.</p>
+    <div class="notice">가상 자료 API는 서버가 확인한 로그인 세션이 있어야 열립니다. 실제 개인정보나 비밀 자료를 넣지 마세요.</div>
+    <section class="auth-panel" aria-labelledby="auth-heading">
+      <h2 id="auth-heading">Supabase 계정 로그인</h2>
+      <p id="auth-status" role="status" aria-live="polite">로그인 상태를 확인하고 있습니다.</p>
+      <form id="login-form">
+        <label for="email">이메일</label>
+        <input id="email" name="email" type="email" autocomplete="username" required>
+        <label for="password">비밀번호</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+        <button id="login-button" type="submit">로그인</button>
+      </form>
+      <button id="recovery-request-button" type="button">비밀번호 재설정 메일 보내기</button>
+      <form id="recovery-form" hidden>
+        <p>새 비밀번호를 입력해 주세요. 비밀번호 재설정 링크를 연 경우에만 저장됩니다.</p>
+        <label for="new-password">새 비밀번호</label>
+        <input id="new-password" name="newPassword" type="password" autocomplete="new-password" minlength="8" required>
+        <label for="confirm-password">새 비밀번호 확인</label>
+        <input id="confirm-password" name="confirmPassword" type="password" autocomplete="new-password" minlength="8" required>
+        <button id="recovery-save-button" type="submit">새 비밀번호 저장</button>
+      </form>
+      <button id="logout-button" type="button" hidden>로그아웃</button>
+      <p id="auth-message" role="alert" aria-live="assertive"></p>
+    </section>
+    <form id="note-editor" hidden>
+      <h2>가상 메모 추가</h2>
+      <label for="new-title">제목</label>
+      <input id="new-title" name="title" maxlength="200" required>
+      <label for="new-body">내용</label>
+      <textarea id="new-body" name="body" rows="3" required></textarea>
+      <button type="submit">메모 추가</button>
+    </form>
+    <p id="notes-message" role="status" aria-live="polite"></p>
+    <ul id="notes" aria-live="polite"><li>로그인 상태를 확인하고 있습니다.</li></ul>
+  </main>
+  <script type="module">
+    const authStatus = document.querySelector('#auth-status');
+    const authMessage = document.querySelector('#auth-message');
+    const loginForm = document.querySelector('#login-form');
+    const loginButton = document.querySelector('#login-button');
+    const recoveryRequestButton = document.querySelector('#recovery-request-button');
+    const recoveryForm = document.querySelector('#recovery-form');
+    const recoverySaveButton = document.querySelector('#recovery-save-button');
+    const logoutButton = document.querySelector('#logout-button');
+    const passwordInput = document.querySelector('#password');
+    const newPasswordInput = document.querySelector('#new-password');
+    const confirmPasswordInput = document.querySelector('#confirm-password');
+    const list = document.querySelector('#notes');
+    const noteEditor = document.querySelector('#note-editor');
+    const notesMessage = document.querySelector('#notes-message');
+    let latestNotesRequest = 0;
+    let currentSession = null;
+    let recoveryMode = false;
+
+    function showAuthError(error) {
+      authMessage.textContent = error?.message || '인증 요청을 완료하지 못했습니다.';
+    }
+
+    function showNotesMessage(message) {
+      const item = document.createElement('li');
+      item.textContent = message;
+      list.replaceChildren(item);
+    }
+
+    async function loadNotes(session) {
+      if (!session?.user) {
+        latestNotesRequest += 1;
+        noteEditor.hidden = true;
+        showNotesMessage('로그인해야 가상 자료를 확인할 수 있습니다.');
+        return;
+      }
+
+      noteEditor.hidden = false;
+      const requestId = ++latestNotesRequest;
+      notesMessage.textContent = '로그인 정보를 확인하고 있습니다.';
+      try {
+        const response = await fetch('/api/notes', {
+          cache: 'no-store',
+          credentials: 'same-origin',
+        });
+        if (!response.ok) throw new Error('로그인이 필요하거나 세션이 만료되었습니다.');
+        const data = await response.json();
+        if (!Array.isArray(data)) throw new Error('자료 형식이 맞지 않습니다.');
+        if (requestId !== latestNotesRequest) return;
+        list.replaceChildren(...data.map(note => {
+          const item = document.createElement('li');
+          const title = document.createElement('strong');
+          const content = document.createElement('span');
+          title.textContent = note.title;
+          content.textContent = note.body;
+          item.append(title, content);
+          const actions = document.createElement('div');
+          actions.className = 'note-actions';
+          const editButton = document.createElement('button');
+          editButton.type = 'button';
+          editButton.textContent = '수정';
+          editButton.addEventListener('click', () => { editForm.hidden = !editForm.hidden; });
+          const deleteButton = document.createElement('button');
+          deleteButton.type = 'button';
+          deleteButton.className = 'delete-note';
+          deleteButton.textContent = '삭제';
+          deleteButton.addEventListener('click', async () => {
+            deleteButton.disabled = true;
+            try {
+              await notesRequest(`/api/notes/${encodeURIComponent(note.id)}`, { method: 'DELETE' });
+              item.remove();
+              notesMessage.textContent = '메모를 삭제했습니다.';
+            } catch (error) { notesMessage.textContent = error.message; deleteButton.disabled = false; }
+          });
+          actions.append(editButton, deleteButton);
+          const editForm = document.createElement('form');
+          editForm.className = 'edit-form';
+          editForm.hidden = true;
+          editForm.innerHTML = '<label>제목<input name="title" required maxlength="200"></label><label>내용<textarea name="body" rows="3" required></textarea></label><button type="submit">저장</button>';
+          editForm.elements.title.value = note.title;
+          editForm.elements.body.value = note.body;
+          editForm.addEventListener('submit', async event => {
+            event.preventDefault();
+            const saveButton = editForm.querySelector('button');
+            saveButton.disabled = true;
+            try {
+              const updated = await notesRequest(`/api/notes/${encodeURIComponent(note.id)}`, {
+                method: 'PUT', body: JSON.stringify({ title: editForm.elements.title.value, body: editForm.elements.body.value }),
+              });
+              renderOneNote(item, updated);
+              notesMessage.textContent = '메모를 수정했습니다.';
+              editForm.hidden = true;
+            } catch (error) { notesMessage.textContent = error.message; }
+            finally { saveButton.disabled = false; }
+          });
+          item.append(actions, editForm);
+          return item;
+        }));
+        notesMessage.textContent = data.length ? '' : '저장된 메모가 없습니다.';
+      } catch (error) {
+        if (requestId === latestNotesRequest) {
+          showNotesMessage(error.message || '자료를 불러올 수 없습니다.');
+        }
+      }
+    }
+
+    function renderOneNote(item, note) {
+      item.querySelector('strong').textContent = note.title;
+      item.querySelector('span').textContent = note.body;
+    }
+
+    async function notesRequest(path, options = {}) {
+      if (!currentSession?.user) throw new Error('로그인이 필요합니다.');
+      const response = await fetch(path, {
+        ...options,
+        cache: 'no-store',
+        credentials: 'same-origin',
+        headers: {
+          ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+          ...options.headers,
+        },
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error === 'LOGIN_REQUIRED' ? '로그인이 필요하거나 세션이 만료되었습니다.' : '메모 요청에 실패했습니다.');
+      }
+      return response.status === 204 ? null : response.json();
+    }
+
+    function renderAuthState(session) {
+      currentSession = session;
+      if (recoveryMode) {
+        authStatus.textContent = '새 비밀번호 설정';
+        loginForm.hidden = true;
+        recoveryRequestButton.hidden = true;
+        recoveryForm.hidden = false;
+        logoutButton.hidden = true;
+        noteEditor.hidden = true;
+        return;
+      }
+      const user = session?.user;
+      authStatus.textContent = user
+        ? `로그인됨: ${user.email || '이메일 계정'}`
+        : '로그아웃 상태';
+      loginForm.hidden = Boolean(user);
+      recoveryRequestButton.hidden = Boolean(user);
+      recoveryForm.hidden = true;
+      logoutButton.hidden = !user;
+      noteEditor.hidden = !user;
+    }
+
+    async function authRequest(path, body) {
+      const response = await fetch(path, {
+        method: 'POST',
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const messages = {
+          INVALID_LOGIN_CREDENTIALS: '이메일 또는 비밀번호가 맞지 않습니다.',
+          INVALID_RECOVERY_SESSION: '재설정 링크가 만료되었거나 이미 사용되었습니다.',
+          AUTH_UNAVAILABLE: '인증 서버에 연결할 수 없습니다.',
+        };
+        throw new Error(messages[data.error] || '인증 요청을 완료하지 못했습니다.');
+      }
+      return data;
+    }
+
+    async function refreshAuthState() {
+      const response = await fetch('/api/auth/session', { cache: 'no-store', credentials: 'same-origin' });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error('로그인 상태를 확인할 수 없습니다.');
+      renderAuthState(data);
+      await loadNotes(data);
+    }
+
+    async function initializeAuth() {
+      try {
+        const hash = new URLSearchParams(window.location.hash.slice(1));
+        if (hash.get('type') === 'recovery' && hash.get('access_token') && hash.get('refresh_token')) {
+          const recovery = await authRequest('/api/auth/recovery', {
+            accessToken: hash.get('access_token'), refreshToken: hash.get('refresh_token'),
+          });
+          history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+          recoveryMode = true;
+          renderAuthState(null);
+          authMessage.textContent = '새 비밀번호를 설정해 주세요.';
+          showNotesMessage('비밀번호를 설정한 뒤 다시 로그인해 주세요.');
+        } else {
+          await refreshAuthState();
+        }
+
+        recoveryRequestButton.addEventListener('click', async () => {
+          authMessage.textContent = '';
+          recoveryRequestButton.disabled = true;
+          try {
+            const email = document.querySelector('#email').value.trim();
+            if (!email) throw new Error('이메일을 먼저 입력해 주세요.');
+            await authRequest('/api/auth/password-reset', { email });
+            authMessage.textContent = '계정 이메일의 재설정 링크를 확인해 주세요.';
+          } catch (error) { showAuthError(error); }
+          finally { recoveryRequestButton.disabled = false; }
+        });
+
+        recoveryForm.addEventListener('submit', async event => {
+          event.preventDefault();
+          authMessage.textContent = '';
+          if (newPasswordInput.value !== confirmPasswordInput.value) {
+            authMessage.textContent = '새 비밀번호가 서로 다릅니다.';
+            return;
+          }
+          recoverySaveButton.disabled = true;
+          try {
+            await authRequest('/api/auth/recovery-update', { password: newPasswordInput.value });
+            recoveryMode = false;
+            newPasswordInput.value = '';
+            confirmPasswordInput.value = '';
+            renderAuthState(null);
+            authMessage.textContent = '비밀번호를 변경했습니다. 새 비밀번호로 로그인해 주세요.';
+            showNotesMessage('로그인해야 가상 자료를 확인할 수 있습니다.');
+          } catch (error) { showAuthError(error); }
+          finally { recoverySaveButton.disabled = false; }
+        });
+
+        noteEditor.addEventListener('submit', async event => {
+          event.preventDefault();
+          const submit = noteEditor.querySelector('button[type="submit"]');
+          submit.disabled = true;
+          try {
+            await notesRequest('/api/notes', {
+              method: 'POST',
+              body: JSON.stringify({ title: noteEditor.elements.title.value, body: noteEditor.elements.body.value }),
+            });
+            noteEditor.reset();
+            await refreshAuthState();
+            notesMessage.textContent = '가상 메모를 추가했습니다.';
+          } catch (error) { notesMessage.textContent = error.message; }
+          finally { submit.disabled = false; }
+        });
+
+        loginForm.addEventListener('submit', async event => {
+          event.preventDefault();
+          authMessage.textContent = '';
+          loginButton.disabled = true;
+          try {
+            await authRequest('/api/auth/login', {
+              email: document.querySelector('#email').value.trim(), password: passwordInput.value,
+            });
+            passwordInput.value = '';
+            await refreshAuthState();
+          } catch (error) { showAuthError(error); }
+          finally { loginButton.disabled = false; }
+        });
+
+        logoutButton.addEventListener('click', async () => {
+          authMessage.textContent = '';
+          logoutButton.disabled = true;
+          try {
+            await authRequest('/api/auth/logout', {});
+            recoveryMode = false;
+            renderAuthState(null);
+            showNotesMessage('로그인해야 가상 자료를 확인할 수 있습니다.');
+          } catch (error) { showAuthError(error); }
+          finally { logoutButton.disabled = false; }
+        });
+      } catch (error) {
+        authStatus.textContent = '로그아웃 상태';
+        loginButton.disabled = true;
+        showAuthError(error);
+      }
+    }
+
+    void initializeAuth();
+
+  </script>
+</body>
+</html>
+
