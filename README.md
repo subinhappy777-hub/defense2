@@ -95,7 +95,7 @@ PowerShell 실행 결과 (2026-12-07): 배포 정적 경로는 `일치 없음`, 
 
 `public/manifest.webmanifest`와 `/icon.svg`가 설치형 웹앱 표시를 제공합니다. `public/sw.js`는 오프라인 안내 화면만 캐시하고 앱 HTML, API 응답, 로그인 정보, 메모는 캐시하지 않습니다. 오프라인에서는 인증·승인 여부를 확인할 수 없으므로 보호 자료를 보여 주지 않습니다. 앱 설치 표시는 기기 승인 근거가 아닙니다.
 
-`GET`·`POST /api/auth/device`는 로그인 세션을 서버에서 검증하고 승인 상태를 확인합니다. 첫 승인 요청은 서버가 만든 무작위 UUID를 HttpOnly·Secure 쿠키에 넣고 대기 상태를 표시합니다. 이 값은 비밀키가 아니며 브라우저 JavaScript나 localStorage에 읽히지 않습니다. 메모 목록·단건·수정·삭제·복구 API는 서버가 확인한 사용자 ID와 쿠키의 기기 ID가 Vercel 서버 환경변수 `APPROVED_DEVICE_BINDINGS`에 모두 등록된 경우에만 응답합니다. 환경변수가 없거나 형식이 틀리면 승인을 허용하지 않습니다.
+`GET`·`POST /api/auth/device`는 로그인 세션을 서버에서 검증하고 승인 상태를 확인합니다. Vercel Hobby의 서버리스 함수 12개 한도 안에 두기 위해 `/api/auth/device`를 `/api/auth/session?mode=device`로 다시 쓰며, 세션 핸들러가 두 경로를 구분해 처리합니다. 첫 승인 요청은 서버가 만든 무작위 UUID를 HttpOnly·Secure 쿠키에 넣고 대기 상태를 표시합니다. 이 값은 비밀키가 아니며 브라우저 JavaScript나 localStorage에 읽히지 않습니다. 메모 목록·단건·수정·삭제·복구 API는 서버가 확인한 사용자 ID와 쿠키의 기기 ID가 Vercel 서버 환경변수 `APPROVED_DEVICE_BINDINGS`에 모두 등록된 경우에만 응답합니다. 환경변수가 없거나 형식이 틀리면 승인을 허용하지 않습니다.
 
 관리자는 승인 화면에 나온 `userId:deviceId` 코드를 검토한 뒤 Vercel Project → Settings → Environment Variables에서 서버 전용 `APPROVED_DEVICE_BINDINGS` JSON 값을 설정합니다. 예: `{"<user-uuid>":["<device-uuid>"]}`. 승인 요청 버튼만 누른 상태는 `pending`이며 자료 API는 `403 DEVICE_NOT_APPROVED`로 거부합니다. 환경변수를 바꾼 뒤 새 Production 배포가 준비되어야 승인 상태가 적용됩니다. 이 구현은 이 Vercel 자료실의 서버 승인 목록이며 외부 운영 ZTNA나 ALEPH 엔진의 등록 시스템과 연결되었다는 뜻은 아닙니다.
 

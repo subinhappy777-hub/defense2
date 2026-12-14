@@ -3,6 +3,9 @@
   "framework": null,
   "buildCommand": "npm run build",
   "outputDirectory": "public",
+  "rewrites": [
+    { "source": "/api/auth/device", "destination": "/api/auth/session?mode=device" }
+  ],
   "headers": [
     {
       "source": "/(.*)",
