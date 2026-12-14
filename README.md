@@ -58,9 +58,9 @@ Supabase Secret 키가 사용하는 `service_role`에는 서버 함수가 자료
 
 시험 정책만 바꾸고 되돌리는 재현 순서: `node scripts/policy-recovery.mjs preview-attack`으로 예상 변경을 확인 → `node scripts/policy-recovery.mjs simulate --apply` → `node scripts/policy-recovery.mjs diff` → `node scripts/policy-recovery.mjs preview-restore`로 복원 버전과 변경 경로를 확인 → `node scripts/policy-recovery.mjs restore --apply` → `node scripts/policy-recovery.mjs verify`. 이 연습은 시험 사본에 `GET /api/notes` 허용 경로 한 건만 추가했다가 제거합니다. `src/decider.mjs`, 실제 설정, DB, 다른 서비스 정책은 변경하지 않고 감사 기록은 추가만 합니다.
 
-시험 메모 백업·복구 화면은 `/recovery.html`입니다. 서비스는 `public.learning_notes`, 백업 복원 메서드·경로는 `POST /api/notes`이며 서버가 로그인한 소유자를 설정합니다. 이 화면은 B 계정 세션 ID와 백업의 owner ID, 메모 ID, 본문 SHA-256을 대조합니다. 내용 해시가 다르거나 대상이 다른 소유자 자료이면 중단하고, 대상이 이미 같은 해시이면 아무것도 쓰지 않습니다. 대상이 없을 때만 한 건을 POST하고 다시 읽어 확인합니다. 백업 파일 `b-virtual-note-backup.json`은 `.local-backups/step-10/`에만 두며 Git이나 제출 JSON에 넣지 않습니다. README의 실제 대상 ID·owner·SHA-256은 B 계정의 백업을 만든 뒤 확인해 기록합니다. 현재는 공유 브라우저에서 B 세션을 확인할 수 없어 대상 메모 백업·복구는 미실행입니다.
+시험 메모 백업·복구 화면은 `/recovery.html`입니다. 백업 파일 `b-virtual-note-backup.json`은 `.local-backups/step-10/`에만 두며 Git이나 제출 JSON에 넣지 않습니다. 화면에서 파일을 고르면 먼저 사본을 다시 읽어 형식 버전, 현재 세션 소유자, 메모 ID, 본문 SHA-256을 검증합니다. 통과하면 본문을 표시하지 않고 버전·대상 한 건·소유자·해시·예상 변경을 미리 보여 줍니다. 사용자가 복원을 누르면 파일을 다시 읽고 검증해 미리 본 사본과 같은 경우에만 진행합니다. 파일이 없거나 형식·해시·소유자 검증이 실패하거나 미리보기 이후 사본이 바뀌면 아무것도 쓰지 않고 멈춥니다. 대상이 없을 때만 `POST /api/notes` 한 건을 만들고, 이미 같은 자료가 있으면 쓰지 않습니다. 복원 뒤에는 인증된 복구 검증 API가 DB에서 메모 ID와 `owner_id`로 행을 다시 읽고, 본문 해시까지 사본과 대조합니다. 이 검증 API는 메모 본문을 반환하지 않습니다. `api/notes/recovery-verify.js`는 운영 권한·RLS·판정 정책을 변경하지 않습니다.
 
-복구 후 재시험 순서: `npm run decider:test`(자기 메모 허용·다른 구역 거부), `npm run fixture:7`, `npm run detect:test`, 로그인 계정에서 `/api/notes/:id` 자기 메모 GET, A 계정에서 B 메모 ID GET 거부 확인. 현재 브라우저 세션을 통한 A/B 직접 API 재시험은 미실행이며, 가상 시험 결과를 실측으로 기록하지 않습니다.
+복구 화면은 `public/recovery.html`이며, 다시 확인할 때는 로그인한 소유자 계정으로 `/recovery.html`을 열고 백업 파일 선택 → **사본 재검증 및 미리보기** → 버전과 변경 계획 확인 → **미리 본 한 건 복원** 순서로 진행합니다. 같은 해시의 기존 메모라면 “변경 없음”을 확인하고, 새로 복원했다면 서버 검증 통과 메시지에서 ID·소유자·SHA-256 일치를 확인합니다. A/B 접근 검사는 현재 배포에서 새 B 계정의 본인 메모 목록을 확인한 뒤, A 계정으로 그 ID를 직접 GET하여 `404 NOTE_NOT_FOUND`를 확인했습니다. 백업이 이미 동일한 해시의 메모와 일치하는 경우 복원 POST가 생략되는 것도 확인했습니다. 이 런타임 관찰은 수정한 recovery 화면의 새 배포 검증 결과가 아닙니다.
 
 ## 2단계 당시의 가상 메모 검색 기록
 
@@ -87,4 +87,5 @@ PowerShell 실행 결과 (2026-12-07): 배포 정적 경로는 `일치 없음`, 
 `xdr/web-injection/read-alerts.mjs`는 웹 주입 가상 경보 26건에서 안전한 요약 필드만 읽습니다. `patterns.json`과 독립 `decide.mjs`는 MITRE ATT&CK T1190 근거의 요청 인자 SQL 구문, 스크립트 태그, 경로 거슬러 올라가기 반복을 분류합니다. 명확한 반복만 block하고 단발·약한 신호는 alert, 정상·근거 없는 입력은 record로 남깁니다.
 
 재실행은 `npm run xdr:run -- web-injection` 다음 `node xdr/web-injection/respond.mjs`입니다. 응답은 확신도 0.85 이상 block만 15분 임시 규칙으로 만들어 기존 보조 게이트 규칙 형식에 맞춥니다. 기존 `src/decider.mjs`는 변경하지 않았고, 로컬 가상 경보 실행은 실제 운영 ZTNA 차단을 증명하지 않습니다.
+
 
