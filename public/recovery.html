@@ -272,11 +272,7 @@
           method: 'POST', credentials: 'same-origin', cache: 'no-store',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            id: backup.note.id,
-            ownerId: backup.note.ownerId,
-            title: backup.note.title,
-            body: backup.note.body,
-            contentSha256: backup.contentSha256,
+            backup,
             expectedCurrentSha256: reviewedBackup.expectedCurrentSha256,
           }),
         });

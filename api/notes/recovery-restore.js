@@ -17,28 +17,19 @@ function parseRows(body) {
 }
 
 function recoveryPayload(value) {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
-  let note = value;
-  let ownerId = value.ownerId;
-  let contentSha256 = value.contentSha256;
-  if (value.note !== undefined) {
-    if (Object.keys(value).sort().join(',') !== 'contentSha256,method,note,path,schema,service'
-        || value.schema !== 'byteback.private-note.v1' || value.service !== 'public.learning_notes'
-        || value.method !== 'POST' || value.path !== '/api/notes'
-        || !value.note || typeof value.note !== 'object' || Array.isArray(value.note)
-        || Object.keys(value.note).sort().join(',') !== 'body,id,ownerId,title') return null;
-    note = value.note;
-    ownerId = note.ownerId;
-  } else if (![
-    'body,id,title',
-    'body,id,ownerId,title',
-    'body,contentSha256,id,ownerId,title',
-    'body,contentSha256,expectedCurrentSha256,id,ownerId,title',
-  ].includes(Object.keys(value).sort().join(','))) {
-    return null;
-  }
-  const hasExpectedCurrent = Object.hasOwn(value, 'expectedCurrentSha256');
+  if (!value || typeof value !== 'object' || Array.isArray(value)
+      || Object.keys(value).sort().join(',') !== 'backup,expectedCurrentSha256') return null;
+  const backup = value.backup;
+  if (!backup || typeof backup !== 'object' || Array.isArray(backup)
+      || Object.keys(backup).sort().join(',') !== 'contentSha256,method,note,path,schema,service'
+      || backup.schema !== 'byteback.private-note.v1' || backup.service !== 'public.learning_notes'
+      || backup.method !== 'POST' || backup.path !== '/api/notes'
+      || !backup.note || typeof backup.note !== 'object' || Array.isArray(backup.note)
+      || Object.keys(backup.note).sort().join(',') !== 'body,id,ownerId,title') return null;
+  const { note, contentSha256 } = backup;
+  const ownerId = note.ownerId;
   const expectedCurrentSha256 = value.expectedCurrentSha256;
+  const hasExpectedCurrent = true;
   if (note.id !== TARGET_ID || !validUuid(note.id)
       || (ownerId !== undefined && (ownerId !== TARGET_OWNER_ID || !validUuid(ownerId)))
       || typeof note.title !== 'string' || typeof note.body !== 'string'
