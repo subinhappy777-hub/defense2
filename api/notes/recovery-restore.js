@@ -16,17 +16,39 @@ function parseRows(body) {
   return rows;
 }
 
-function validPayload(body) {
-  if (!body || typeof body !== 'object' || Array.isArray(body)
-      || Object.keys(body).sort().join(',') !== 'body,contentSha256,expectedCurrentSha256,id,ownerId,title') return false;
-  return body.id === TARGET_ID && body.ownerId === TARGET_OWNER_ID
-    && validUuid(body.id) && validUuid(body.ownerId)
-    && typeof body.title === 'string' && typeof body.body === 'string'
-    && body.contentSha256 === TARGET_BODY_SHA256
-    && hash(body.body) === TARGET_BODY_SHA256
-    && snapshotHash(body.title, body.body) === TARGET_SNAPSHOT_SHA256
-    && (body.expectedCurrentSha256 === null || (typeof body.expectedCurrentSha256 === 'string'
-      && SHA256.test(body.expectedCurrentSha256)));
+function recoveryPayload(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  let note = value;
+  let ownerId = value.ownerId;
+  let contentSha256 = value.contentSha256;
+  if (value.note !== undefined) {
+    if (Object.keys(value).sort().join(',') !== 'contentSha256,method,note,path,schema,service'
+        || value.schema !== 'byteback.private-note.v1' || value.service !== 'public.learning_notes'
+        || value.method !== 'POST' || value.path !== '/api/notes'
+        || !value.note || typeof value.note !== 'object' || Array.isArray(value.note)
+        || Object.keys(value.note).sort().join(',') !== 'body,id,ownerId,title') return null;
+    note = value.note;
+    ownerId = note.ownerId;
+  } else if (![
+    'body,id,title',
+    'body,id,ownerId,title',
+    'body,contentSha256,id,ownerId,title',
+    'body,contentSha256,expectedCurrentSha256,id,ownerId,title',
+  ].includes(Object.keys(value).sort().join(','))) {
+    return null;
+  }
+  const hasExpectedCurrent = Object.hasOwn(value, 'expectedCurrentSha256');
+  const expectedCurrentSha256 = value.expectedCurrentSha256;
+  if (note.id !== TARGET_ID || !validUuid(note.id)
+      || (ownerId !== undefined && (ownerId !== TARGET_OWNER_ID || !validUuid(ownerId)))
+      || typeof note.title !== 'string' || typeof note.body !== 'string'
+      || (contentSha256 !== undefined && contentSha256 !== TARGET_BODY_SHA256)
+      || hash(note.body) !== TARGET_BODY_SHA256
+      || snapshotHash(note.title, note.body) !== TARGET_SNAPSHOT_SHA256
+      || (hasExpectedCurrent && expectedCurrentSha256 !== null
+        && (typeof expectedCurrentSha256 !== 'string' || !SHA256.test(expectedCurrentSha256)))) return null;
+  return { id: note.id, ownerId: TARGET_OWNER_ID, title: note.title, body: note.body,
+    contentSha256: TARGET_BODY_SHA256, hasExpectedCurrent, expectedCurrentSha256 };
 }
 
 function safeRow(row, ownerId) {
@@ -42,7 +64,8 @@ export default async function handler(request, response) {
     response.setHeader('Allow', 'POST');
     return response.status(405).json({ error: 'METHOD_NOT_ALLOWED' });
   }
-  if (auth.identity.userId !== TARGET_OWNER_ID || !validPayload(request.body)) {
+  const backup = recoveryPayload(request.body);
+  if (auth.identity.userId !== TARGET_OWNER_ID || !backup) {
     return response.status(400).json({ error: 'INVALID_RECOVERY_REQUEST' });
   }
 
@@ -60,17 +83,17 @@ export default async function handler(request, response) {
     let payload;
     let action;
     if (!existing) {
-      if (request.body.expectedCurrentSha256 !== null) {
+      if (backup.hasExpectedCurrent && backup.expectedCurrentSha256 !== null) {
         return response.status(409).json({ error: 'RECOVERY_TARGET_CHANGED' });
       }
       method = 'POST';
       filters = {};
-      payload = { id: TARGET_ID, owner_id: TARGET_OWNER_ID, title: request.body.title, content: request.body.body };
+      payload = { id: TARGET_ID, owner_id: TARGET_OWNER_ID, title: backup.title, content: backup.body };
       action = 'created';
     } else {
       if (!safeRow(existing, TARGET_OWNER_ID)) return response.status(404).json({ error: 'NOTE_NOT_FOUND' });
       const currentSnapshot = snapshotHash(existing.title, existing.content);
-      if (request.body.expectedCurrentSha256 !== currentSnapshot) {
+      if (backup.hasExpectedCurrent && backup.expectedCurrentSha256 !== currentSnapshot) {
         return response.status(409).json({ error: 'RECOVERY_TARGET_CHANGED' });
       }
       if (currentSnapshot === TARGET_SNAPSHOT_SHA256) {
@@ -78,7 +101,7 @@ export default async function handler(request, response) {
       }
       method = 'PATCH';
       filters = { id: `eq.${TARGET_ID}`, owner_id: `eq.${TARGET_OWNER_ID}` };
-      payload = { title: request.body.title, content: request.body.body };
+      payload = { title: backup.title, content: backup.body };
       action = 'restored';
     }
 
