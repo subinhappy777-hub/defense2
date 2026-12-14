@@ -20,5 +20,5 @@
     { "method": "GET", "path": "/api/class-announcements/:id" }
   ],
   "originalApiUrl": "https://olpvrqqaugigolulvopc.supabase.co/rest/v1/learning_notes",
-  "restoreRoute": { "method": "POST", "path": "/api/notes/recovery-restore" }
+  "restoreRoute": "/api/notes/recovery-restore"
 }
