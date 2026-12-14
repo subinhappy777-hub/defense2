@@ -40,7 +40,7 @@
         <button id="review-backup" type="button" disabled>사본 재검증 및 미리보기</button>
         <button id="restore" type="button" disabled>미리 본 한 건 복원</button>
       </div>
-      <p class="notice">복원 전에 사본을 읽어 버전·메모 ID·소유자·본문 해시와 변경 계획을 표시합니다. 복원 버튼을 누를 때 사본을 다시 읽고 검증합니다. 실패하거나 미리 본 사본과 달라졌으면 멈춥니다. 실제 복원 뒤에는 서버가 DB의 ID·소유자·본문 해시를 다시 읽어 대조합니다.</p>
+      <p class="notice">복원 전에 사본을 읽어 버전·메모 ID·소유자·본문 해시와 변경 계획을 표시합니다. 복원 버튼을 누를 때 사본과 DB의 현재 상태를 다시 읽고 검증합니다. 실패하거나 미리 본 상태와 달라졌으면 멈춥니다. 변경된 경우에도 지정된 B 가상 메모 한 건만 복구하며, 실제 복원 뒤 서버가 ID·소유자·본문 해시를 다시 대조합니다.</p>
       <pre id="preview" class="notice" hidden></pre>
     </section>
     <p id="status" role="status" aria-live="polite"></p>
@@ -76,6 +76,9 @@
       const bytes = new TextEncoder().encode(text);
       const digest = await crypto.subtle.digest('SHA-256', bytes);
       return [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, '0')).join('');
+    }
+    async function noteSnapshotHash(id, ownerId, title, body) {
+      return sha256(`${id}\n${ownerId}\n${title}\n${body}`);
     }
     async function readNote(id) {
       const response = await fetch(`/api/notes/${encodeURIComponent(id)}`, {
@@ -210,19 +213,24 @@
         const checked = await readAndVerifyBackup(fileInput.files?.[0]);
         const existing = await readNote(checked.backup.note.id);
         let plan;
+        let expectedCurrentSha256 = null;
         if (existing.response.ok) {
           if (existing.payload?.id !== checked.backup.note.id
-              || await sha256(existing.payload?.body ?? '') !== checked.backup.contentSha256) {
-            throw new Error('같은 ID의 기존 내용이 사본과 다릅니다. 아무것도 변경하지 않고 중단했습니다.');
+              || typeof existing.payload?.title !== 'string' || typeof existing.payload?.body !== 'string') {
+            throw new Error('대상 자료의 형식이 예상과 다릅니다. 복원을 중단했습니다.');
           }
-          await verifyStoredNote(checked.backup);
-          plan = '이미 같은 메모가 있어 변경 없음';
+          expectedCurrentSha256 = await noteSnapshotHash(existing.payload.id, checked.backup.note.ownerId,
+            existing.payload.title, existing.payload.body);
+          const isSame = existing.payload.title === checked.backup.note.title
+            && await sha256(existing.payload.body) === checked.backup.contentSha256;
+          plan = isSame ? '이미 같은 자료가 있어 변경 없음' : '기존 B 메모 한 건을 검증한 사본으로 복원';
+          if (isSame) await verifyStoredNote(checked.backup);
         } else if (existing.response.status === 404 && existing.payload?.error === 'NOTE_NOT_FOUND') {
           plan = '대상이 없어 메모 한 건 생성';
         } else {
           throw new Error('현재 대상 상태를 확인하지 못했습니다. 복원을 중단했습니다.');
         }
-        reviewedBackup = { ...checked, plan };
+        reviewedBackup = { ...checked, plan, expectedCurrentSha256 };
         showPreview(checked.backup, plan);
         restoreButton.disabled = false;
         message('사본 검증 통과. 표시된 버전과 변경 계획을 확인한 뒤 복원 버튼을 누르세요.');
@@ -246,29 +254,40 @@
         currentUser = checked.user;
         const backup = checked.backup;
         const existing = await readNote(backup.note.id);
+        let currentSnapshotSha256 = null;
         if (existing.response.ok) {
-          if (existing.payload?.id !== backup.note.id
-              || await sha256(existing.payload?.body ?? '') !== backup.contentSha256) {
-            throw new Error('같은 ID의 기존 내용이 다릅니다. 다른 자료를 보존하기 위해 중단했습니다.');
+          if (existing.payload?.id !== backup.note.id || typeof existing.payload?.title !== 'string'
+              || typeof existing.payload?.body !== 'string') {
+            throw new Error('대상 자료 형식이 미리보기와 달라졌습니다. 복원을 중단했습니다.');
           }
-          await verifyStoredNote(backup);
-          message(`이미 사본과 같은 메모가 있습니다. DB에서 ID·소유자·본문 해시를 재검증했고 변경하지 않았습니다. · ${backup.note.id} · ${backup.contentSha256}`);
-          return;
-        }
-        if (existing.response.status !== 404 || existing.payload?.error !== 'NOTE_NOT_FOUND') {
+          currentSnapshotSha256 = await noteSnapshotHash(existing.payload.id, backup.note.ownerId,
+            existing.payload.title, existing.payload.body);
+        } else if (existing.response.status !== 404 || existing.payload?.error !== 'NOTE_NOT_FOUND') {
           throw new Error('현재 메모 상태를 확인하지 못했습니다. 복원을 중단했습니다.');
         }
-        const created = await fetch('/api/notes', {
+        if (currentSnapshotSha256 !== reviewedBackup.expectedCurrentSha256) {
+          throw new Error('복원 직전 DB 상태가 미리보기와 달라졌습니다. 다른 자료를 보존하기 위해 중단했습니다.');
+        }
+        const restored = await fetch('/api/notes/recovery-restore', {
           method: 'POST', credentials: 'same-origin', cache: 'no-store',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ id: backup.note.id, title: backup.note.title, body: backup.note.body }),
+          body: JSON.stringify({
+            id: backup.note.id,
+            ownerId: backup.note.ownerId,
+            title: backup.note.title,
+            body: backup.note.body,
+            contentSha256: backup.contentSha256,
+            expectedCurrentSha256: reviewedBackup.expectedCurrentSha256,
+          }),
         });
-        const createdPayload = await jsonResponse(created);
-        if (created.status !== 201 || createdPayload?.id !== backup.note.id) {
-          throw new Error('복원 POST가 완료되지 않았습니다. 서버 응답은 기록하지 않았습니다.');
+        const restorePayload = await jsonResponse(restored);
+        if (!restored.ok || restorePayload?.id !== backup.note.id) {
+          throw new Error('복원 요청이 완료되지 않았습니다. 상태를 다시 확인하세요.');
         }
         const verified = await verifyStoredNote(backup);
-        message(`복원 검증 통과 · ID ${verified.id} · owner ${verified.ownerId} · SHA-256 ${verified.contentSha256} · POST /api/notes 한 건`);
+        const actionLabel = restorePayload.action === 'unchanged' ? '변경 없음'
+          : restorePayload.action === 'created' ? '누락된 한 건 생성' : '기존 한 건 복원';
+        message(`${actionLabel} · DB 재검증 통과 · ID ${verified.id} · owner 일치 · SHA-256 ${verified.contentSha256} · POST /api/notes/recovery-restore`);
       } catch (error) {
         message(error.message || '복원 검증에 실패했습니다. 복원을 중단했습니다.');
       } finally {
@@ -280,4 +299,3 @@
   </script>
 </body>
 </html>
-

@@ -58,11 +58,11 @@ Supabase Secret 키가 사용하는 `service_role`에는 서버 함수가 자료
 
 시험 정책만 바꾸고 되돌리는 재현 순서: `node scripts/policy-recovery.mjs preview-attack`으로 예상 변경을 확인 → `node scripts/policy-recovery.mjs simulate --apply` → `node scripts/policy-recovery.mjs diff` → `node scripts/policy-recovery.mjs preview-restore`로 복원 버전과 변경 경로를 확인 → `node scripts/policy-recovery.mjs restore --apply` → `node scripts/policy-recovery.mjs verify`. 이 연습은 시험 사본에 `GET /api/notes` 허용 경로 한 건만 추가했다가 제거합니다. `src/decider.mjs`, 실제 설정, DB, 다른 서비스 정책은 변경하지 않고 감사 기록은 추가만 합니다.
 
-시험 메모 백업·복구 화면은 `/recovery.html`입니다. 백업 파일 `b-virtual-note-backup.json`은 `.local-backups/step-10/`에만 두며 Git이나 제출 JSON에 넣지 않습니다. 화면에서 파일을 고르면 먼저 사본을 다시 읽어 형식 버전, 현재 세션 소유자, 메모 ID, 본문 SHA-256을 검증합니다. 통과하면 본문을 표시하지 않고 버전·대상 한 건·소유자·해시·예상 변경을 미리 보여 줍니다. 사용자가 복원을 누르면 파일을 다시 읽고 검증해 미리 본 사본과 같은 경우에만 진행합니다. 파일이 없거나 형식·해시·소유자 검증이 실패하거나 미리보기 이후 사본이 바뀌면 아무것도 쓰지 않고 멈춥니다. 대상이 없을 때만 `POST /api/notes` 한 건을 만들고, 이미 같은 자료가 있으면 쓰지 않습니다. 복원 뒤에는 인증된 복구 검증 API가 DB에서 메모 ID와 `owner_id`로 행을 다시 읽고, 본문 해시까지 사본과 대조합니다. 이 검증 API는 메모 본문을 반환하지 않습니다. `api/notes/recovery-verify.js`는 운영 권한·RLS·판정 정책을 변경하지 않습니다.
+시험 메모 백업·복구 화면은 `/recovery.html`입니다. 복구 대상은 시험 계정 B의 가상 메모 한 건, ID `321fa322-8e68-4901-a389-ae7fd5a7a4b5`입니다. 백업 파일 `b-virtual-note-backup.json`은 `.local-backups/step-10/`에만 두며 Git이나 제출 JSON에 넣지 않습니다. 화면은 사본의 버전·소유자·ID·본문 SHA-256을 검증하고 본문은 표시하지 않은 채 복원 계획을 미리 보여 줍니다. 확인 후에는 사본과 DB 현재 상태를 다시 읽고 미리보기와 다르면 멈춥니다. 전용 `POST /api/notes/recovery-restore`는 고정된 메모 ID·B 소유자·백업 지문만 허용하며, DB의 기존 소유자가 다르면 404로 거부합니다. 대상이 없으면 한 건을 만들고, 같은 자료면 변경 없이 끝내며, 내용이 바뀐 대상이면 ID와 소유자를 확인해 그 행 하나만 사본으로 되돌립니다. 전후에 다른 메모와 감사 이력은 삭제하거나 덮어쓰지 않습니다. 성공 뒤 `api/notes/recovery-verify.js`가 DB에서 ID·`owner_id`·본문 해시를 다시 대조하고 본문은 반환하지 않습니다. 복구 API는 RLS·판정 정책을 변경하지 않습니다.
 
-복구 화면은 `public/recovery.html`입니다. 실제 한 건 복원은 `POST /api/notes`를 사용하며, `aleph.config.json`의 `restoreRoute`도 이 경로와 일치해야 합니다. 로그인한 소유자 계정으로 `/recovery.html`을 열고 백업 파일 선택 → **사본 재검증 및 미리보기** → 버전과 변경 계획 확인 → **미리 본 한 건 복원** 순서로 진행합니다. 같은 해시의 기존 메모라면 “변경 없음”을 확인하고, 새로 복원했다면 서버 검증 통과 메시지에서 ID·소유자·SHA-256 일치를 확인합니다.
+복구 화면은 `public/recovery.html`입니다. `aleph.config.json`의 `restoreRoute`는 `POST /api/notes/recovery-restore`를 가리킵니다. B 계정으로 `/recovery.html`을 열어 백업 파일 선택 → **사본 재검증 및 미리보기** → 복원 대상과 변경 계획 확인 → **미리 본 한 건 복원** 순서로 진행합니다. 정상 결과는 해당 ID·B 소유자·백업 본문 SHA-256 일치입니다. 타 계정·다른 ID·변조된 백업·미리보기 뒤 바뀐 DB 상태는 거부되어야 합니다.
 
-복구 직후 재시험 순서: (1) 정상 요청 허용 확인 — 복원한 메모 소유자 계정으로 해당 ID를 `GET /api/notes/:id`에 보내고 `200`과 사본의 ID·소유자·본문 해시 일치를 확인합니다. (2) 1~9단계의 대표 금지 요청을 다시 보내 각 요청이 거부되는지 확인합니다. 두 항목 모두 현재 수정 배포 뒤에는 **미실행**입니다. 이전 배포에서 관찰한 A/B 직접 조회 결과나 기존 메모와 같은 해시여서 POST를 생략한 결과를 이 재시험 결과로 대신하지 않습니다.
+복구 직후 재시험 순서: (1) B로 로그인해 대상 메모 `GET /api/notes/321fa322-8e68-4901-a389-ae7fd5a7a4b5`가 200이고 사본의 ID·소유자·본문 해시와 일치하는지 확인합니다. (2) B로 A 소유 메모의 직접 GET·PUT·DELETE를 보내 모두 거부되는지 확인합니다. (3) 로그아웃 후 메모 목록과 복구 POST가 JSON 401/403으로 거부되는지 확인합니다. (4) 1~9단계 대표 금지 요청을 재실행합니다. 현재 수정 배포 뒤의 실제 복구와 이 재시험은 **미실행**이며, 배포 후 실행 결과만 여기에 기록합니다. 이전 배포 결과를 대신 사용하지 않습니다.
 
 ## 2단계 당시의 가상 메모 검색 기록
 
@@ -89,5 +89,4 @@ PowerShell 실행 결과 (2026-12-07): 배포 정적 경로는 `일치 없음`, 
 `xdr/web-injection/read-alerts.mjs`는 웹 주입 가상 경보 26건에서 안전한 요약 필드만 읽습니다. `patterns.json`과 독립 `decide.mjs`는 MITRE ATT&CK T1190 근거의 요청 인자 SQL 구문, 스크립트 태그, 경로 거슬러 올라가기 반복을 분류합니다. 명확한 반복만 block하고 단발·약한 신호는 alert, 정상·근거 없는 입력은 record로 남깁니다.
 
 재실행은 `npm run xdr:run -- web-injection` 다음 `node xdr/web-injection/respond.mjs`입니다. 응답은 확신도 0.85 이상 block만 15분 임시 규칙으로 만들어 기존 보조 게이트 규칙 형식에 맞춥니다. 기존 `src/decider.mjs`는 변경하지 않았고, 로컬 가상 경보 실행은 실제 운영 ZTNA 차단을 증명하지 않습니다.
-
 

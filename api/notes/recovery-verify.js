@@ -43,4 +43,3 @@ export default async function handler(request, response) {
     return sendDatabaseError(error, response, 'recovery_verify');
   }
 }
-
