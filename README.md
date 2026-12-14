@@ -1,6 +1,6 @@
-# BYTE BACK 방어전 시작 틀 R5 · 10단계
+# BYTE BACK 방어전 시작 틀 R5 · 11단계
 
-이 저장소는 BYTE BACK 방어전 10단계 자료실입니다. Supabase 학습 테이블의 메모는 가상 자료만 사용합니다. 실제 학생 자료, 토큰, 비밀키를 넣지 마세요.
+이 저장소는 BYTE BACK 방어전 11단계 자료실입니다. Supabase 학습 테이블의 메모는 가상 자료만 사용합니다. 실제 학생 자료, 토큰, 비밀키를 넣지 마세요.
 
 ## 2~5단계 자료 흐름
 
@@ -18,7 +18,7 @@ Supabase Secret 키가 사용하는 `service_role`에는 서버 함수가 자료
 
 서버는 Supabase Secret 키를 사용하므로 DB의 RLS 정책을 우회할 수 있습니다. 따라서 각 API 경로의 `owner_id` 조건이 실제 격리 경계이며, 이 조건을 제거하지 마세요. 테이블 RLS와 최소 권한은 API 외부의 추가 방어입니다.
 
-`aleph.config.json`의 `allowedRoutes`에는 판정기가 허용하는 메모·공지 경로만 메서드와 함께 기록되어 있습니다. Auth 서버 함수는 이 목록에 포함되지 않습니다. 이 기록은 접근 제어를 대신하지 않으며, 실제 메모 권한은 서버 API가 검증된 사용자 ID와 저장된 `owner_id`를 비교해 적용합니다.
+`aleph.config.json`의 `allowedRoutes`에는 판정기가 허용하는 메모·공지 경로만 메서드와 함께 기록되어 있습니다. 로그인·세션 함수는 이 목록에 포함되지 않으며, 기기 상태 API는 GET·POST 경로로 기록합니다. 이 기록은 접근 제어를 대신하지 않으며, 실제 메모 권한은 서버 API가 검증된 사용자 ID와 저장된 `owner_id`를 비교해 적용합니다.
 
 `aleph.config.json`의 `identityProvider`에는 Supabase Auth 발급자 URL, 공개 JWKS URL, `authenticated` audience가 기록됩니다. 비밀 키는 설정에 넣지 않습니다. `SUPABASE_SECRET_KEY`는 Vercel 환경변수로만 두고, `src/verify-login.mjs`의 검증 로직은 변경하지 않습니다.
 
@@ -28,7 +28,7 @@ Supabase Secret 키가 사용하는 `service_role`에는 서버 함수가 자료
 
 `public/data.json`은 배포 파일에서 제거되어 `/data.json`에는 메모가 제공되지 않습니다. 메모가 필요한 화면은 `/api/notes`를 사용합니다.
 
-`aleph.config.json`에는 단계 10, GitHub 저장소, Vercel 공개 주소, 원본 REST API의 쿼리 없는 HTTPS 주소, 판정기 허용 경로가 기록되어 있습니다. 작업 트리가 깨끗하고 로컬 `bundle-notes.json`에 이번 단계 설명이 있으면 `npm run bundle`로 제출 묶음을 만들 수 있습니다. `bundle-notes.json`과 `artifacts/submission.json`은 커밋하지 않습니다. 로컬에서 화면 빌드만 확인할 때는 `npm run build -- --local`을 사용합니다. 로컬 빌드는 배포나 심판 판정을 증명하지 않습니다.
+`aleph.config.json`에는 단계 11, GitHub 저장소, Vercel 공개 주소, 원본 REST API의 쿼리 없는 HTTPS 주소, 판정기 허용 경로가 기록되어 있습니다. 작업 트리가 깨끗하고 로컬 `bundle-notes.json`에 이번 단계 설명이 있으면 `npm run bundle`로 제출 묶음을 만들 수 있습니다. `bundle-notes.json`과 `artifacts/submission.json`은 커밋하지 않습니다. 로컬에서 화면 빌드만 확인할 때는 `npm run build -- --local`을 사용합니다. 로컬 빌드는 배포나 심판 판정을 증명하지 않습니다.
 
 ## 6단계 등록 기기 판정 연습
 
@@ -91,4 +91,12 @@ PowerShell 실행 결과 (2026-12-07): 배포 정적 경로는 `일치 없음`, 
 `xdr/web-injection/read-alerts.mjs`는 웹 주입 가상 경보 26건에서 안전한 요약 필드만 읽습니다. `patterns.json`과 독립 `decide.mjs`는 MITRE ATT&CK T1190 근거의 요청 인자 SQL 구문, 스크립트 태그, 경로 거슬러 올라가기 반복을 분류합니다. 명확한 반복만 block하고 단발·약한 신호는 alert, 정상·근거 없는 입력은 record로 남깁니다.
 
 재실행은 `npm run xdr:run -- web-injection` 다음 `node xdr/web-injection/respond.mjs`입니다. 응답은 확신도 0.85 이상 block만 15분 임시 규칙으로 만들어 기존 보조 게이트 규칙 형식에 맞춥니다. 기존 `src/decider.mjs`는 변경하지 않았고, 로컬 가상 경보 실행은 실제 운영 ZTNA 차단을 증명하지 않습니다.
+## 11단계 설치형 화면과 서버 기기 승인
 
+`public/manifest.webmanifest`와 `/icon.svg`가 설치형 웹앱 표시를 제공합니다. `public/sw.js`는 오프라인 안내 화면만 캐시하고 앱 HTML, API 응답, 로그인 정보, 메모는 캐시하지 않습니다. 오프라인에서는 인증·승인 여부를 확인할 수 없으므로 보호 자료를 보여 주지 않습니다. 앱 설치 표시는 기기 승인 근거가 아닙니다.
+
+`GET`·`POST /api/auth/device`는 로그인 세션을 서버에서 검증하고 승인 상태를 확인합니다. 첫 승인 요청은 서버가 만든 무작위 UUID를 HttpOnly·Secure 쿠키에 넣고 대기 상태를 표시합니다. 이 값은 비밀키가 아니며 브라우저 JavaScript나 localStorage에 읽히지 않습니다. 메모 목록·단건·수정·삭제·복구 API는 서버가 확인한 사용자 ID와 쿠키의 기기 ID가 Vercel 서버 환경변수 `APPROVED_DEVICE_BINDINGS`에 모두 등록된 경우에만 응답합니다. 환경변수가 없거나 형식이 틀리면 승인을 허용하지 않습니다.
+
+관리자는 승인 화면에 나온 `userId:deviceId` 코드를 검토한 뒤 Vercel Project → Settings → Environment Variables에서 서버 전용 `APPROVED_DEVICE_BINDINGS` JSON 값을 설정합니다. 예: `{"<user-uuid>":["<device-uuid>"]}`. 승인 요청 버튼만 누른 상태는 `pending`이며 자료 API는 `403 DEVICE_NOT_APPROVED`로 거부합니다. 환경변수를 바꾼 뒤 새 Production 배포가 준비되어야 승인 상태가 적용됩니다. 이 구현은 이 Vercel 자료실의 서버 승인 목록이며 외부 운영 ZTNA나 ALEPH 엔진의 등록 시스템과 연결되었다는 뜻은 아닙니다.
+
+`aleph.config.json`은 단계 11과 `/api/auth/device`의 GET·POST 경로를 기록합니다. `src/decider.mjs` 및 `docs/DECIDER_REQUEST.md` 계약은 변경하지 않았습니다. 로컬 재실행은 `npm run decider:test`이며, 가상 판정 확인은 실제 기기 승인이나 배포 시험의 증거가 아닙니다. 제출 전 `npm run bundle`을 실행합니다.

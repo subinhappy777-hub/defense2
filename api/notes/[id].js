@@ -1,4 +1,4 @@
-import { authorize, databaseRequest, validUuid, sendDatabaseError } from '../notes.js';
+import { authorize, databaseRequest, requireApprovedDevice, validUuid, sendDatabaseError } from '../notes.js';
 
 function routeId(request) {
   if (typeof request.url !== 'string') return null;
@@ -13,6 +13,7 @@ function routeId(request) {
 export default async function handler(request, response) {
   const auth = await authorize(request, response);
   if (!auth) return;
+  if (!requireApprovedDevice(request, response, auth.identity.userId)) return;
   const id = routeId(request);
   if (!validUuid(id)) return response.status(400).json({ error: 'INVALID_NOTE_ID' });
 

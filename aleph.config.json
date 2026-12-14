@@ -1,5 +1,5 @@
 {
-  "step": 10,
+  "step": 11,
   "repoUrl": "https://github.com/subinhappy777-hub/defense2",
   "publicAppUrl": "https://choi-bujang-secret-vault-ten-brown.vercel.app",
   "sampleMarker": "SAMPLE_NOTE_1",
@@ -10,6 +10,8 @@
     "audience": "authenticated"
   },
   "allowedRoutes": [
+    { "method": "GET", "path": "/api/auth/device" },
+    { "method": "POST", "path": "/api/auth/device" },
     { "method": "POST", "path": "/api/notes" },
     { "method": "POST", "path": "/api/notes/recovery-restore" },
     { "method": "POST", "path": "/api/notes/recovery-verify" },

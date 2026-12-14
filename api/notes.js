@@ -40,6 +40,53 @@ export async function authorize(request, response) {
   }
 }
 
+const DEVICE_COOKIE = '__Host-bb_device_id';
+const DEVICE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
+
+function approvedDeviceBindings() {
+  const raw = process.env.APPROVED_DEVICE_BINDINGS?.trim();
+  if (!raw) return {};
+  const bindings = JSON.parse(raw);
+  if (!bindings || typeof bindings !== 'object' || Array.isArray(bindings)) throw new Error('invalid_device_bindings');
+  for (const [userId, ids] of Object.entries(bindings)) {
+    if (!UUID.test(userId) || !Array.isArray(ids) || ids.some(id => typeof id !== 'string' || !DEVICE_ID.test(id))) {
+      throw new Error('invalid_device_bindings');
+    }
+  }
+  return bindings;
+}
+
+export function readDeviceId(request) {
+  const id = readCookies(request)[DEVICE_COOKIE];
+  return typeof id === 'string' && DEVICE_ID.test(id) ? id : null;
+}
+
+export function setDeviceIdCookie(response, id) {
+  response.setHeader('Set-Cookie', `${DEVICE_COOKIE}=${encodeURIComponent(id)}; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Strict`);
+}
+
+export function deviceApprovalState(userId, deviceId) {
+  let bindings;
+  try { bindings = approvedDeviceBindings(); }
+  catch { return { status: 'unavailable' }; }
+  if (!bindings) return { status: 'unavailable' };
+  if (!deviceId) return { status: 'unregistered' };
+  return { status: bindings[userId]?.includes(deviceId) ? 'approved' : 'pending' };
+}
+
+export function requireApprovedDevice(request, response, userId) {
+  const state = deviceApprovalState(userId, readDeviceId(request));
+  if (state.status === 'unavailable') {
+    response.status(503).json({ error: 'DEVICE_APPROVAL_UNAVAILABLE' });
+    return false;
+  }
+  if (state.status !== 'approved') {
+    response.status(403).json({ error: 'DEVICE_NOT_APPROVED' });
+    return false;
+  }
+  return true;
+}
+
 export async function databaseRequest({ baseUrl, secretKey }, method, filters, payload) {
   const url = new URL('/rest/v1/learning_notes', baseUrl);
   url.searchParams.set('select', 'id,title,content,owner_id');
@@ -89,6 +136,7 @@ function safeNotes(body) {
 export default async function handler(request, response) {
   const auth = await authorize(request, response);
   if (!auth) return;
+  if (!requireApprovedDevice(request, response, auth.identity.userId)) return;
   if (request.method === 'GET') {
     try {
       const result = await databaseRequest(auth, 'GET', {

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { authorize, databaseRequest, sendDatabaseError, validUuid } from '../notes.js';
+import { authorize, databaseRequest, requireApprovedDevice, sendDatabaseError, validUuid } from '../notes.js';
 
 const SHA256 = /^[0-9a-f]{64}$/iu;
 
@@ -7,6 +7,7 @@ export default async function handler(request, response) {
   response.setHeader('Cache-Control', 'private, no-store, max-age=0');
   const auth = await authorize(request, response);
   if (!auth) return;
+  if (!requireApprovedDevice(request, response, auth.identity.userId)) return;
   if (request.method !== 'POST') {
     response.setHeader('Allow', 'POST');
     return response.status(405).json({ error: 'METHOD_NOT_ALLOWED' });

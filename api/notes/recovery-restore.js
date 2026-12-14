@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { authorize, databaseRequest, sendDatabaseError, validUuid } from '../notes.js';
+import { authorize, databaseRequest, requireApprovedDevice, sendDatabaseError, validUuid } from '../notes.js';
 
 // This endpoint can restore exactly the one virtual B-account note backed up for Step 10.
 const TARGET_ID = '321fa322-8e68-4901-a389-ae7fd5a7a4b5';
@@ -51,6 +51,7 @@ export default async function handler(request, response) {
   response.setHeader('Cache-Control', 'private, no-store, max-age=0');
   const auth = await authorize(request, response);
   if (!auth) return;
+  if (!requireApprovedDevice(request, response, auth.identity.userId)) return;
   if (request.method !== 'POST') {
     response.setHeader('Allow', 'POST');
     return response.status(405).json({ error: 'METHOD_NOT_ALLOWED' });

@@ -3,6 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101a28">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <title>BYTE BACK | 점령된 자료실</title>
   <style>
     :root { color-scheme: dark; font-family: system-ui, sans-serif; }
@@ -36,6 +39,11 @@
     .edit-form { display: grid; gap: 9px; margin-top: 12px; }
     .edit-form[hidden], #note-editor[hidden] { display: none; }
     #notes-message { min-height: 1.5em; }
+    .device-panel { margin: 22px 0; padding: 18px; border: 1px solid #8ad8df; border-radius: 14px; background: #172638; }
+    .device-panel h2 { margin-top: 0; }
+    .device-panel code { display: block; padding: 12px; overflow-wrap: anywhere; border-radius: 8px; background: #0f1b29; }
+    .device-panel button { padding: 11px 14px; border: 0; border-radius: 8px; background: #8ad8df; color: #10202b; font: inherit; font-weight: 700; cursor: pointer; }
+    .offline-notice { padding: 12px 15px; border-radius: 10px; background: #1a2a3d; color: #bfd0e5; }
   </style>
 </head>
 <body>
@@ -43,6 +51,7 @@
     <div class="eyebrow">BYTE BACK · 로그인 자료 관리</div>
     <h1>점령된 자료실</h1>
     <p>아래 기록은 Supabase 학습 테이블에서 불러온 가상 자료입니다.</p>
+    <p class="offline-notice">오프라인에서는 로그인과 기기 승인을 확인할 수 없어 보호 자료를 열지 않습니다.</p>
     <div class="notice">가상 자료 API는 서버가 확인한 로그인 세션이 있어야 열립니다. 실제 개인정보나 비밀 자료를 넣지 마세요.</div>
     <section class="auth-panel" aria-labelledby="auth-heading">
       <h2 id="auth-heading">Supabase 계정 로그인</h2>
@@ -65,6 +74,14 @@
       </form>
       <button id="logout-button" type="button" hidden>로그아웃</button>
       <p id="auth-message" role="alert" aria-live="assertive"></p>
+    </section>
+    <section id="device-panel" class="device-panel" aria-labelledby="device-heading" hidden>
+      <h2 id="device-heading">기기 승인 상태</h2>
+      <p id="device-status" role="status" aria-live="polite">서버에서 상태를 확인하고 있습니다.</p>
+      <p id="device-approval-code-label" hidden>관리자가 Vercel의 APPROVED_DEVICE_BINDINGS에 등록할 승인 코드</p>
+      <code id="device-approval-code" hidden></code>
+      <button id="device-request-button" type="button">기기 승인 요청</button>
+      <p>요청은 대기 상태만 만듭니다. 관리자가 서버에서 승인하기 전에는 자료 API가 거부합니다. 설치 상태만으로 기기를 승인하지 않습니다.</p>
     </section>
     <form id="note-editor" hidden>
       <h2>가상 메모 추가</h2>
@@ -92,8 +109,14 @@
     const list = document.querySelector('#notes');
     const noteEditor = document.querySelector('#note-editor');
     const notesMessage = document.querySelector('#notes-message');
+    const devicePanel = document.querySelector('#device-panel');
+    const deviceStatus = document.querySelector('#device-status');
+    const deviceApprovalCode = document.querySelector('#device-approval-code');
+    const deviceApprovalCodeLabel = document.querySelector('#device-approval-code-label');
+    const deviceRequestButton = document.querySelector('#device-request-button');
     let latestNotesRequest = 0;
     let currentSession = null;
+    let deviceApproved = false;
     let recoveryMode = false;
 
     function showAuthError(error) {
@@ -218,6 +241,7 @@
         return;
       }
       const user = session?.user;
+      deviceApproved = false;
       authStatus.textContent = user
         ? `로그인됨: ${user.email || '이메일 계정'}`
         : '로그아웃 상태';
@@ -225,7 +249,8 @@
       recoveryRequestButton.hidden = Boolean(user);
       recoveryForm.hidden = true;
       logoutButton.hidden = !user;
-      noteEditor.hidden = !user;
+      devicePanel.hidden = !user;
+      noteEditor.hidden = true;
     }
 
     async function authRequest(path, body) {
@@ -253,7 +278,12 @@
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error('로그인 상태를 확인할 수 없습니다.');
       renderAuthState(data);
-      await loadNotes(data);
+      if (!data.user) {
+        showNotesMessage('로그인 후 서버에서 기기 승인 상태를 확인합니다.');
+        return;
+      }
+      await refreshDeviceStatus(false);
+      if (deviceApproved) await loadNotes(data);
     }
 
     async function initializeAuth() {
@@ -341,10 +371,21 @@
             await authRequest('/api/auth/logout', {});
             recoveryMode = false;
             renderAuthState(null);
+            deviceStatus.textContent = '로그인해야 기기 승인 상태를 확인할 수 있습니다.';
+            deviceApprovalCode.hidden = true;
+            deviceApprovalCodeLabel.hidden = true;
             showNotesMessage('로그인해야 가상 자료를 확인할 수 있습니다.');
           } catch (error) { showAuthError(error); }
           finally { logoutButton.disabled = false; }
         });
+
+        deviceRequestButton.addEventListener('click', async () => {
+          deviceRequestButton.disabled = true;
+          try { await refreshDeviceStatus(true); }
+          catch (error) { deviceStatus.textContent = error.message; }
+          finally { deviceRequestButton.disabled = false; }
+        });
+
       } catch (error) {
         authStatus.textContent = '로그아웃 상태';
         loginButton.disabled = true;
@@ -352,6 +393,39 @@
       }
     }
 
+    async function refreshDeviceStatus(requestApproval) {
+      deviceStatus.textContent = '서버에서 기기 승인 상태를 확인하고 있습니다.';
+      const response = await fetch('/api/auth/device', {
+        method: requestApproval ? 'POST' : 'GET',
+        credentials: 'same-origin', cache: 'no-store',
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        deviceApproved = false;
+        noteEditor.hidden = true;
+        showNotesMessage('기기 승인 상태를 확인할 수 없어 보호 자료를 숨겼습니다.');
+        throw new Error(data.error === 'DEVICE_APPROVAL_UNAVAILABLE'
+          ? '서버 승인 목록이 설정되지 않았습니다. 보호 자료는 계속 잠겨 있습니다.'
+          : '기기 승인 상태를 확인하지 못했습니다. 다시 시도해 주세요.');
+      }
+      deviceApproved = data.status === 'approved';
+      noteEditor.hidden = !deviceApproved;
+      deviceRequestButton.hidden = deviceApproved;
+      deviceApprovalCode.hidden = !data.approvalCode;
+      deviceApprovalCodeLabel.hidden = !data.approvalCode;
+      deviceApprovalCode.textContent = data.approvalCode || '';
+      const messages = {
+        unregistered: '이 브라우저는 등록되지 않았습니다. 승인 요청을 보내면 서버가 대기 상태로 기록합니다.',
+        pending: '승인 대기 중입니다. 관리자가 서버에서 승인하면 자료실을 열 수 있습니다.',
+        approved: '서버가 이 브라우저를 승인된 기기로 확인했습니다.',
+      };
+      deviceStatus.textContent = messages[data.status] || '승인 상태를 확인할 수 없습니다.';
+      if (!deviceApproved) {
+        showNotesMessage('승인 전에는 보호 자료가 표시되지 않습니다.');
+      }
+    }
+
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
     void initializeAuth();
 
   </script>
