@@ -1,3 +1,4 @@
+import { attachRequestAudit } from '../src/request-audit.mjs';
 import { request as httpsRequest } from 'node:https';
 import { randomUUID } from 'node:crypto';
 import { createLoginVerifier } from '../src/verify-login.mjs';
@@ -137,6 +138,7 @@ function safeNotes(body) {
 }
 
 export default async function handler(request, response) {
+  attachRequestAudit(request, response, '/api/notes');
   const auth = await authorize(request, response);
   if (!auth) return;
   if (!requireApprovedDevice(request, response, auth.identity.userId)) return;

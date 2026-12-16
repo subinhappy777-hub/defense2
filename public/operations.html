@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BYTE BACK · 탈환 작전실</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #101a28; color: #ecf4ff; }
+    body { margin: 0; }
+    main { max-width: 1100px; margin: auto; padding: 30px 18px 60px; }
+    h1, h2 { line-height: 1.25; }
+    p, li { line-height: 1.6; color: #c4d3e5; }
+    a { color: #8ad8df; }
+    section { margin: 20px 0; padding: 18px; border: 1px solid #51667c; border-radius: 14px; background: #172638; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .card { padding: 14px; border: 1px solid #51667c; border-radius: 10px; background: #1a2a3d; }
+    .card h3 { margin: 0 0 8px; }
+    button { padding: 10px 14px; border: 0; border-radius: 8px; background: #8ad8df; color: #10202b; font: inherit; font-weight: 700; cursor: pointer; }
+    button:disabled { opacity: .55; cursor: wait; }
+    .scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 10px; border-bottom: 1px solid #405469; vertical-align: top; }
+    th { color: #8ad8df; }
+    td { overflow-wrap: anywhere; }
+    .pass { color: #9fe0b1; } .fail { color: #ffacb7; } .not_run { color: #bfd0e5; }
+    #run-status { min-height: 1.5em; }
+  </style>
+</head>
+<body>
+  <main>
+    <a href="/">← 자료실로 돌아가기</a>
+    <h1>탈환 작전실</h1>
+    <p>설정 요약, 가상 경보 결과와 실제 요청 결과를 구분합니다. 메모 본문과 인증값은 표시하거나 기록하지 않습니다.</p>
+    <section>
+      <h2>정책과 복구 요약</h2>
+      <div id="summary" class="grid" aria-live="polite">요약을 읽고 있습니다.</div>
+    </section>
+    <section>
+      <h2>요청 점검 대장</h2>
+      <p>버튼은 읽기 전용 요청만 실행합니다. 자기 자료 읽기는 서버가 기기를 승인한 경우에만 실행합니다. 수정·삭제와 다른 계정 검사는 별도 계정으로 수동 확인해야 합니다.</p>
+      <button id="run" type="button">읽기 전용 요청 확인</button>
+      <p id="run-status" role="status" aria-live="polite">아직 실행하지 않았습니다.</p>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>단계 / 요청</th><th>기대 결과</th><th>실제 결과</th><th>요청 ID</th><th>확인 시각</th><th>상태</th></tr></thead>
+          <tbody id="checks"></tbody>
+        </table>
+      </div>
+      <p>41종 총공세는 별도 심판 시험입니다. 이 화면에서 보내지 않은 요청은 미실행으로 남습니다. API 요청 ID는 응답 헤더와 Vercel 로그의 비식별 기록을 대조할 때 사용합니다. 정적 파일 등 서버 기록 헤더가 없는 요청은 브라우저가 만든 ID를 표시합니다.</p>
+    </section>
+  </main>
+  <script type="module">
+    const summary = document.querySelector('#summary');
+    const body = document.querySelector('#checks');
+    const run = document.querySelector('#run');
+    const runStatus = document.querySelector('#run-status');
+    const checks = [
+      { key: 'identity', name: '1단계 · 배포 식별 정보', expected: '200, 단계 12', mode: 'auto' },
+      { key: 'static', name: '2단계 · 공개 정적 메모', expected: '404', mode: 'auto' },
+      { key: 'anonymous', name: '3단계 · 비로그인 메모 목록', expected: '401 LOGIN_REQUIRED', mode: 'auto' },
+      { key: 'owner', name: '4단계 · 자기/타인 메모', expected: '자기 허용, 타인 404', mode: 'manual' },
+      { key: 'direct', name: '5단계 · 원본 자료 직접 요청', expected: '공개 키로 자료 없음', mode: 'manual' },
+      { key: 'registered', name: '6단계 · 기기 판정', expected: '등록 허용, 미등록 거부', mode: 'manual' },
+      { key: 'stepup', name: '7단계 · 추가 확인', expected: '복합 이상은 추가 확인', mode: 'manual' },
+      { key: 'zones', name: '8단계 · 자료 구역', expected: '허용 구역만 통과', mode: 'manual' },
+      { key: 'burst', name: '9단계 · 조회 폭주', expected: '121건 회수 제안, 120건 관찰', mode: 'manual' },
+      { key: 'restore', name: '10단계 · 백업 복구', expected: '검증한 한 건만 복구', mode: 'manual' },
+      { key: 'approved', name: '11단계 · 승인 기기의 자기 목록', expected: '200, 승인 뒤 허용', mode: 'approved' },
+      { key: 'unapproved', name: '11단계 · 미승인 기기', expected: '자료 요청 거부', mode: 'manual' },
+      { key: 'headers', name: '12단계 · 첫 화면 보안 헤더', expected: '200, nosniff', mode: 'auto' },
+      { key: 'suite', name: '41종 총공세', expected: '정상 허용과 공격 거부', mode: 'manual' },
+    ];
+    const results = new Map();
+    function cell(row, value, className) {
+      const td = document.createElement('td');
+      td.textContent = value;
+      if (className) td.className = className;
+      row.append(td);
+    }
+    function renderChecks() {
+      body.replaceChildren();
+      for (const check of checks) {
+        const result = results.get(check.key) ?? { actual: '미실행', id: '—', at: '—', state: 'not_run' };
+        const row = document.createElement('tr');
+        cell(row, check.name); cell(row, check.expected); cell(row, result.actual);
+        cell(row, result.id); cell(row, result.at);
+        cell(row, result.state === 'pass' ? '확인' : result.state === 'fail' ? '불일치' : '미실행', result.state);
+        body.append(row);
+      }
+    }
+    function card(title, lines) {
+      const box = document.createElement('article');
+      box.className = 'card';
+      const heading = document.createElement('h3');
+      heading.textContent = title;
+      box.append(heading);
+      for (const line of lines) {
+        const p = document.createElement('p');
+        p.textContent = line;
+        box.append(p);
+      }
+      return box;
+    }
+    async function loadSummary() {
+      try {
+        const response = await fetch('/operations-summary.json', { cache: 'no-store' });
+        if (!response.ok) throw new Error();
+        const data = await response.json();
+        const fixtures = data.detection.fixtures.map(item => item.name + ': ' + item.events
+          + '건 (차단 ' + item.counts.block + ', 알림 ' + item.counts.alert + ', 기록 ' + item.counts.record + ')');
+        summary.replaceChildren(
+          card('판정기 규칙', [data.policy.ruleIds.join(' · '), '출처: ' + data.policy.source]),
+          card('탐지 사건', ['실제 사건 전달: 미실행', '아래 수치는 가상 경보 결과입니다.', ...fixtures]),
+          card('회수 상태', ['운영 회수 연결: 미연동', '탐지 제안은 실제 회수를 뜻하지 않습니다.']),
+          card('복구 버전', [data.recovery.version, '경로: ' + data.recovery.route, '최신 배포 복구 재시험: 미실행']),
+        );
+      } catch {
+        summary.replaceChildren(card('요약 확인 실패', ['빌드 결과를 확인한 뒤 다시 열어 주세요.']));
+      }
+    }
+    async function request(path, credentials, method = 'GET') {
+      const id = crypto.randomUUID();
+      const response = await fetch(path, {
+        method, credentials, cache: 'no-store', redirect: 'error',
+        headers: { 'X-Request-ID': id },
+      });
+      let code = '';
+      if (response.status >= 400 && response.headers.get('content-type')?.includes('application/json')) {
+        const payload = await response.json().catch(() => null);
+        if (typeof payload?.error === 'string' && /^[A-Z0-9_]{1,60}$/u.test(payload.error)) code = payload.error;
+      }
+      return { response, id: response.headers.get('X-Request-ID') || id,
+        at: response.headers.get('X-Request-At') || new Date().toISOString(), code };
+    }
+    function record(key, result, actual, pass) {
+      results.set(key, { actual, id: result.id, at: result.at, state: pass ? 'pass' : 'fail' });
+      renderChecks();
+    }
+    async function safeCheck(key, fn) {
+      try { await fn(); }
+      catch {
+        results.set(key, { actual: '요청 또는 응답 확인 실패', id: '—', at: new Date().toISOString(), state: 'fail' });
+        renderChecks();
+      }
+    }
+    run.addEventListener('click', async () => {
+      run.disabled = true;
+      runStatus.textContent = '읽기 전용 요청을 확인하고 있습니다.';
+      try {
+        await safeCheck('identity', async () => {
+          const result = await request('/aleph.json', 'omit');
+          const data = result.response.ok ? await result.response.json() : null;
+          record('identity', result, 'HTTP ' + result.response.status + (data ? ' · 단계 ' + data.step : ''),
+            result.response.status === 200 && data?.step >= 12);
+        });
+        await safeCheck('static', async () => {
+          const result = await request('/data.json', 'omit');
+          record('static', result, 'HTTP ' + result.response.status, result.response.status === 404);
+          await result.response.body?.cancel().catch(() => {});
+        });
+        await safeCheck('anonymous', async () => {
+          const result = await request('/api/notes', 'omit');
+          record('anonymous', result, 'HTTP ' + result.response.status + ' ' + result.code,
+            result.response.status === 401 && result.code === 'LOGIN_REQUIRED');
+          await result.response.body?.cancel().catch(() => {});
+        });
+        await safeCheck('approved', async () => {
+          const device = await request('/api/auth/session?mode=device', 'same-origin');
+          const state = device.response.ok ? await device.response.json().catch(() => null) : null;
+          if (state?.status !== 'approved') {
+            results.set('approved', { actual: '로그인과 기기 승인 후 실행 가능', id: '—', at: '—', state: 'not_run' });
+            renderChecks();
+            return;
+          }
+          const result = await request('/api/notes', 'same-origin');
+          record('approved', result, 'HTTP ' + result.response.status + (result.code ? ' ' + result.code : ''),
+            result.response.status === 200);
+          await result.response.body?.cancel().catch(() => {});
+        });
+        await safeCheck('headers', async () => {
+          const result = await request('/', 'omit', 'HEAD');
+          const header = result.response.headers.get('x-content-type-options');
+          record('headers', result, 'HTTP ' + result.response.status + ' · ' + (header || '헤더 없음'),
+            result.response.status === 200 && header?.toLowerCase() === 'nosniff');
+        });
+        runStatus.textContent = '실행한 읽기 요청만 기록했습니다. 나머지는 미실행입니다.';
+      } finally { run.disabled = false; }
+    });
+    renderChecks();
+    void loadSummary();
+  </script>
+</body>
+</html>

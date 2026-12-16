@@ -7,3 +7,5 @@ sql/step-2-learning-notes.sql
 node_modules/
 public/aleph.json
 
+
+public/operations-summary.json

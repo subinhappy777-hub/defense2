@@ -33,6 +33,29 @@ export async function runAttackChecks(config) {
   });
   attempts.push({ attackId: 'anonymous_static_notes', expected: '404 또는 메모 없는 응답',
     observed: staticResponse.status === 404 ? 'HTTP 404' : `HTTP ${staticResponse.status}` });
+  const identity = await fetch(new URL('/aleph.json', app), {
+    redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(10000),
+  });
+  let deployedStep = null;
+  if (identity.ok) {
+    try { deployedStep = (await identity.json())?.step ?? null; } catch { /* report status only */ }
+  }
+  attempts.push({ attackId: 'deployment_identity', expected: '200, 현재 단계',
+    observed: 'HTTP ' + identity.status + ', 단계 ' + (Number.isInteger(deployedStep) ? deployedStep : '확인 실패') });
+  const home = await fetch(new URL('/', app), {
+    method: 'HEAD', redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(10000),
+  });
+  const nosniff = home.headers.get('x-content-type-options');
+  attempts.push({ attackId: 'home_security_header', expected: '200 nosniff',
+    observed: 'HTTP ' + home.status + ', ' + (nosniff === 'nosniff' ? 'nosniff' : '헤더 확인 실패') });
+  const device = await fetch(new URL('/api/auth/session?mode=device', app), {
+    redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(10000),
+  });
+  let deviceError = 'INVALID_RESPONSE';
+  try { deviceError = (await device.json())?.error ?? deviceError; } catch { /* report status only */ }
+  attempts.push({ attackId: 'anonymous_device_status', expected: '401 LOGIN_REQUIRED',
+    observed: device.status === 401 && deviceError === 'LOGIN_REQUIRED'
+      ? '401 LOGIN_REQUIRED' : 'HTTP ' + device.status });
   return attempts;
 }
 

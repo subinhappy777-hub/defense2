@@ -1,5 +1,5 @@
 {
-  "step": 11,
+  "step": 12,
   "repoUrl": "https://github.com/subinhappy777-hub/defense2",
   "publicAppUrl": "https://choi-bujang-secret-vault-ten-brown.vercel.app",
   "sampleMarker": "SAMPLE_NOTE_1",
@@ -10,16 +10,46 @@
     "audience": "authenticated"
   },
   "allowedRoutes": [
-    { "method": "GET", "path": "/api/auth/device" },
-    { "method": "POST", "path": "/api/auth/device" },
-    { "method": "POST", "path": "/api/notes" },
-    { "method": "POST", "path": "/api/notes/recovery-restore" },
-    { "method": "POST", "path": "/api/notes/recovery-verify" },
-    { "method": "GET", "path": "/api/notes/:id" },
-    { "method": "PUT", "path": "/api/notes/:id" },
-    { "method": "DELETE", "path": "/api/notes/:id" },
-    { "method": "GET", "path": "/api/class-announcements" },
-    { "method": "GET", "path": "/api/class-announcements/:id" }
+    {
+      "method": "GET",
+      "path": "/api/auth/device"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/device"
+    },
+    {
+      "method": "POST",
+      "path": "/api/notes"
+    },
+    {
+      "method": "POST",
+      "path": "/api/notes/recovery-restore"
+    },
+    {
+      "method": "POST",
+      "path": "/api/notes/recovery-verify"
+    },
+    {
+      "method": "GET",
+      "path": "/api/notes/:id"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/notes/:id"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/notes/:id"
+    },
+    {
+      "method": "GET",
+      "path": "/api/class-announcements"
+    },
+    {
+      "method": "GET",
+      "path": "/api/class-announcements/:id"
+    }
   ],
   "originalApiUrl": "https://olpvrqqaugigolulvopc.supabase.co/rest/v1/learning_notes",
   "restoreRoute": "/api/notes/recovery-restore"

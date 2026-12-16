@@ -1,3 +1,4 @@
+import { attachRequestAudit } from '../../src/request-audit.mjs';
 import { authorize, databaseRequest, requireApprovedDevice, validUuid, sendDatabaseError } from '../notes.js';
 
 function routeId(request) {
@@ -11,6 +12,7 @@ function routeId(request) {
 }
 
 export default async function handler(request, response) {
+  attachRequestAudit(request, response, '/api/notes/:id');
   const auth = await authorize(request, response);
   if (!auth) return;
   if (!requireApprovedDevice(request, response, auth.identity.userId)) return;

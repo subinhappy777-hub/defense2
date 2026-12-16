@@ -1,4 +1,4 @@
-# BYTE BACK 방어전 시작 틀 R5 · 11단계
+# BYTE BACK 방어전 시작 틀 R5 · 12단계
 
 이 저장소는 BYTE BACK 방어전 11단계 자료실입니다. Supabase 학습 테이블의 메모는 가상 자료만 사용합니다. 실제 학생 자료, 토큰, 비밀키를 넣지 마세요.
 
@@ -100,3 +100,19 @@ PowerShell 실행 결과 (2026-12-07): 배포 정적 경로는 `일치 없음`, 
 관리자는 승인 화면에 나온 `userId:deviceId` 코드를 검토한 뒤 Vercel Project → Settings → Environment Variables에서 서버 전용 `APPROVED_DEVICE_BINDINGS` JSON 값을 설정합니다. 예: `{"<user-uuid>":["<device-uuid>"]}`. 승인 요청 버튼만 누른 상태는 `pending`이며 자료 API는 `403 DEVICE_NOT_APPROVED`로 거부합니다. 환경변수를 바꾼 뒤 새 Production 배포가 준비되어야 승인 상태가 적용됩니다. 이 구현은 이 Vercel 자료실의 서버 승인 목록이며 외부 운영 ZTNA나 ALEPH 엔진의 등록 시스템과 연결되었다는 뜻은 아닙니다.
 
 `aleph.config.json`은 단계 11과 `/api/auth/device`의 GET·POST 경로를 기록합니다. `src/decider.mjs` 및 `docs/DECIDER_REQUEST.md` 계약은 변경하지 않았습니다. 로컬 재실행은 `npm run decider:test`이며, 가상 판정 확인은 실제 기기 승인이나 배포 시험의 증거가 아닙니다. 제출 전 `npm run bundle`을 실행합니다.
+
+## 12단계 탈환 작전실
+
+자료실 첫 화면의 **탈환 작전실 열기** 또는 `/operations.html`로 이동합니다. 빌드는 `src/decider.mjs`의 규칙과 XDR 가상 경보 결과의 집계만 `operations-summary.json`에 만듭니다. 운영 사건 전달과 실제 회수는 이 저장소에 연결되어 있지 않아 미실행·미연동으로 표시합니다. 복구 버전과 경로는 표시하되 메모 본문은 포함하지 않습니다.
+
+**읽기 전용 요청 확인**을 누르면 배포 식별 정보, 공개 정적 메모, 비로그인 메모 목록, 첫 화면 헤더를 실제로 요청합니다. 승인된 로그인 세션이 있을 때만 자기 메모 목록을 요청합니다. 표는 기대값, 응답 상태, 요청 ID, 확인 시각을 구분합니다. 메모 API의 `X-Request-ID`와 `X-Request-At`은 Vercel 로그의 `ALEPH_API_AUDIT` 기록과 대조합니다. 로그에는 고정 경로·메서드·상태·시각·요청 ID만 남깁니다. 정적 응답은 서버 기록 헤더가 없어 브라우저 요청 ID와 확인 시각을 표시합니다.
+
+다른 계정 접근, 원본 권한, 판정·탐지 가상 연습, 복구처럼 별도 조건이 필요한 항목은 실제 시험 전까지 미실행입니다. 41종 총공세도 심판의 실제 결과를 받기 전에는 통과로 표시하지 않습니다. 읽기 전용 점검은 수정·삭제·복구를 실행하지 않습니다.
+
+설치와 재현: 새 저장소에서 `npm install` → `npm run decider:test` → `npm run detect:test` → `npm run build -- --local` 순서로 실행합니다. 판정·탐지 시험은 가상 연습입니다. Vercel의 Production 배포에서 `/operations.html`을 열고 승인된 계정으로 읽기 확인을 실행합니다. 로컬 Vercel 개발 서버를 사용하는 경우 `npx vercel dev`로 열고 `Ctrl+C`로 중지합니다. 서버 설정값은 Vercel의 비밀 환경변수 화면에서만 관리합니다.
+
+시험 정책 복구는 `node scripts/policy-recovery.mjs preview-restore`로 버전과 변경 범위를 확인하고, 검증을 통과한 시험 사본에만 `node scripts/policy-recovery.mjs restore --apply`를 실행한 뒤 `node scripts/policy-recovery.mjs verify`로 확인합니다. 실제 메모 복구는 `/recovery.html`에서 승인된 기기와 비공개 사본을 사용하며, 검증 실패 시 중단합니다. 다른 서비스와 감사 기록은 보존합니다.
+
+판정 엔진 계약은 제공된 **ALEPH SDP 엔진**의 `docs/DECIDER_REQUEST.md`를 따릅니다. 학생 구현은 `src/decider.mjs`, `src/detect.mjs`, 자료실 화면과 API입니다. 엔진 자체와 운영 회수 집행은 학생 코드가 대신하지 않습니다. 비밀번호·토큰·서버 키·기기 개인키·메모 본문은 제출에 넣지 않습니다.
+
+저장점 후 `bundle-notes.json`에 비밀값 없는 설명을 로컬로 작성하고 `npm run bundle`을 실행합니다. GitHub Actions의 **12단계 설치 및 제출 점검**은 새 설치, 가상 시험, 해당 커밋의 Production 배포 대기와 제출 묶음 생성을 실행합니다. 성공 시 `step-12-submission` 아티팩트를 받을 수 있습니다. 이 결과는 심판 판정이 아닙니다.

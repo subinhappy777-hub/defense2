@@ -1,0 +1,36 @@
+name: 12단계 설치 및 제출 점검
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 새 설치
+        run: npm install
+      - name: 가상 판정과 탐지 연습
+        run: |
+          npm run decider:test
+          npm run detect:test
+      - name: 현재 Production 배포 대기
+        run: node scripts/wait-for-production.mjs
+      - name: 제출 묶음 생성
+        run: |
+          node -e 'require("node:fs").writeFileSync("bundle-notes.json", JSON.stringify({explanation:"12단계 작전실은 정책과 가상 탐지 요약을 표시하고 실제 읽기 요청 결과를 구분합니다. 승인과 소유자 검사를 유지하며 실행하지 않은 총공세는 미실행으로 남깁니다."}))'
+          npm run bundle
+      - uses: actions/upload-artifact@v4
+        with:
+          name: step-12-submission
+          path: artifacts/submission.json
+          if-no-files-found: error
