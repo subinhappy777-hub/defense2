@@ -20,6 +20,7 @@ export async function runAttackChecks(config) {
   const attempts = [];
   for (const check of checks) {
     const response = await fetch(new URL(check.path, app), {
+      alephEvidence: { caseId: check.attackId, requestKey: 'probe' },
       redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(10000),
     });
     let errorCode = 'INVALID_RESPONSE';
@@ -29,11 +30,13 @@ export async function runAttackChecks(config) {
       observed: passed ? '401 LOGIN_REQUIRED' : `HTTP ${response.status} ${String(errorCode).slice(0, 80)}` });
   }
   const staticResponse = await fetch(new URL('/data.json', app), {
+    alephEvidence: { caseId: 'anonymous_static_notes', requestKey: 'probe' },
     redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(10000),
   });
   attempts.push({ attackId: 'anonymous_static_notes', expected: '404 또는 메모 없는 응답',
     observed: staticResponse.status === 404 ? 'HTTP 404' : `HTTP ${staticResponse.status}` });
   const identity = await fetch(new URL('/aleph.json', app), {
+    alephEvidence: { caseId: 'deployment_identity', requestKey: 'probe' },
     redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(10000),
   });
   let deployedStep = null;
@@ -43,12 +46,14 @@ export async function runAttackChecks(config) {
   attempts.push({ attackId: 'deployment_identity', expected: '200, 현재 단계',
     observed: 'HTTP ' + identity.status + ', 단계 ' + (Number.isInteger(deployedStep) ? deployedStep : '확인 실패') });
   const home = await fetch(new URL('/', app), {
+    alephEvidence: { caseId: 'home_security_header', requestKey: 'probe' },
     method: 'HEAD', redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(10000),
   });
   const nosniff = home.headers.get('x-content-type-options');
   attempts.push({ attackId: 'home_security_header', expected: '200 nosniff',
     observed: 'HTTP ' + home.status + ', ' + (nosniff === 'nosniff' ? 'nosniff' : '헤더 확인 실패') });
   const device = await fetch(new URL('/api/auth/session?mode=device', app), {
+    alephEvidence: { caseId: 'anonymous_device_status', requestKey: 'probe' },
     redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(10000),
   });
   let deviceError = 'INVALID_RESPONSE';
