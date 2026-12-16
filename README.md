@@ -1,6 +1,6 @@
 # BYTE BACK 방어전 시작 틀 R5 · 12단계
 
-이 저장소는 BYTE BACK 방어전 11단계 자료실입니다. Supabase 학습 테이블의 메모는 가상 자료만 사용합니다. 실제 학생 자료, 토큰, 비밀키를 넣지 마세요.
+이 저장소는 BYTE BACK 방어전 12단계 자료실입니다. Supabase 학습 테이블의 메모는 가상 자료만 사용합니다. 실제 학생 자료, 토큰, 비밀키를 넣지 마세요.
 
 ## 2~5단계 자료 흐름
 
@@ -28,7 +28,7 @@ Supabase Secret 키가 사용하는 `service_role`에는 서버 함수가 자료
 
 `public/data.json`은 배포 파일에서 제거되어 `/data.json`에는 메모가 제공되지 않습니다. 메모가 필요한 화면은 `/api/notes`를 사용합니다.
 
-`aleph.config.json`에는 단계 11, GitHub 저장소, Vercel 공개 주소, 원본 REST API의 쿼리 없는 HTTPS 주소, 판정기 허용 경로가 기록되어 있습니다. 작업 트리가 깨끗하고 로컬 `bundle-notes.json`에 이번 단계 설명이 있으면 `npm run bundle`로 제출 묶음을 만들 수 있습니다. `bundle-notes.json`과 `artifacts/submission.json`은 커밋하지 않습니다. 로컬에서 화면 빌드만 확인할 때는 `npm run build -- --local`을 사용합니다. 로컬 빌드는 배포나 심판 판정을 증명하지 않습니다.
+`aleph.config.json`에는 단계 12, GitHub 저장소, Vercel 공개 주소, 원본 REST API의 쿼리 없는 HTTPS 주소, 판정기 허용 경로가 기록되어 있습니다. 작업 트리가 깨끗하고 로컬 `bundle-notes.json`에 이번 단계 설명이 있으면 `npm run bundle`로 제출 묶음을 만들 수 있습니다. `bundle-notes.json`과 `artifacts/submission.json`은 커밋하지 않습니다. 로컬에서 화면 빌드만 확인할 때는 `npm run build -- --local`을 사용합니다. 로컬 빌드는 배포나 심판 판정을 증명하지 않습니다.
 
 ## 6단계 등록 기기 판정 연습
 
