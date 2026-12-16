@@ -49,12 +49,18 @@ function accountCount(alert, description) {
   return /여러 계정|다른 계정|복수 계정/i.test(description) ? 2 : 0;
 }
 
+function decision(confidence, reason) {
+  const score = Math.max(0, Math.min(1, confidence));
+  const action = score >= 0.85 ? 'block' : score >= 0.5 ? 'alert' : 'record';
+  return { action, confidence: score, reason };
+}
+
 export function decide(alert) {
   const description = descriptionOf(alert);
   const source = typeof alert?.data?.srcip === 'string' ? alert.data.srcip.trim() : '';
   const account = typeof alert?.data?.srcuser === 'string' ? alert.data.srcuser.trim() : '';
   if (isClearlyNormal(description) || !hasT1110(alert) || !source || !account) {
-    return { action: 'record', confidence: 0.12, reason: '정상 이벤트 또는 T1110 근거 부족' };
+    return decision(0.12, '정상 이벤트 또는 T1110 근거 부족');
   }
 
   const samePassword = /같은 비밀번호|same password/i.test(description)
@@ -62,11 +68,11 @@ export function decide(alert) {
   const accounts = accountCount(alert, description);
   const sameCadenceAcrossAccounts = accounts >= 10 && /같은 간격|same interval/i.test(description);
   if (sameCadenceAcrossAccounts) {
-    return { action: 'block', confidence: 0.90, reason: PATTERNS[0].name };
+    return decision(0.90, PATTERNS[0].name);
   }
   if (PATTERNS[1] && samePassword && accounts >= 2) {
     const confidence = accounts >= 8 ? 0.98 : 0.91;
-    return { action: confidence >= 0.85 ? 'block' : 'alert', confidence, reason: PATTERNS[1].name };
+    return decision(confidence, PATTERNS[1].name);
   }
 
   const count = failureCount(alert, description);
@@ -76,13 +82,13 @@ export function decide(alert) {
   // 확신도는 경보 전체의 주소·계정·횟수·시간·설명 신호로 정합니다.
   if (failureEvidence && count >= PATTERNS[0].blockMinimum && rapid) {
     const confidence = 0.90 + (count >= 48 ? 0.04 : 0) + (accountCount(alert, description) >= 2 ? 0.02 : 0);
-    return { action: confidence >= 0.85 ? 'block' : 'alert', confidence: Math.min(confidence, 0.99), reason: PATTERNS[0].name };
+    return decision(Math.min(confidence, 0.99), PATTERNS[0].name);
   }
 
   if (failureEvidence && count >= PATTERNS[0].alertMinimum) {
     const confidence = count >= 30 ? 0.72 : 0.58;
-    return { action: confidence >= 0.5 ? 'alert' : 'record', confidence, reason: PATTERNS[0].name };
+    return decision(confidence, PATTERNS[0].name);
   }
 
-  return { action: 'record', confidence: 0.30, reason: '반복 실패 신호가 기준 미달' };
+  return decision(0.30, '반복 실패 신호가 기준 미달');
 }
