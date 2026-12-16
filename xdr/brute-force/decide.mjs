@@ -51,30 +51,34 @@ function accountCount(alert, description) {
 
 export function decide(alert) {
   const description = descriptionOf(alert);
-  if (isClearlyNormal(description) || !hasT1110(alert) || typeof alert?.data?.srcip !== 'string' || !alert.data.srcip.trim()) {
-    return { action: 'record', confidence: 0.08, reason: '근거 패턴과 일치하지 않는 정상·일반 이벤트' };
+  const source = typeof alert?.data?.srcip === 'string' ? alert.data.srcip.trim() : '';
+  const account = typeof alert?.data?.srcuser === 'string' ? alert.data.srcuser.trim() : '';
+  if (isClearlyNormal(description) || !hasT1110(alert) || !source || !account) {
+    return { action: 'record', confidence: 0.12, reason: '정상 이벤트 또는 T1110 근거 부족' };
   }
 
-  const samePassword = /같은 비밀번호|same password/i.test(description);
+  const samePassword = /같은 비밀번호|same password/i.test(description)
+    && !/같은 비밀번호(?:가|는) 아니|different passwords?/i.test(description);
   const accounts = accountCount(alert, description);
   if (PATTERNS[1] && samePassword && accounts >= 2) {
-    const confidence = accounts >= 8 ? 0.97 : 0.91;
-    return { action: 'block', confidence, reason: PATTERNS[1].name };
+    const confidence = accounts >= 8 ? 0.98 : 0.91;
+    return { action: confidence >= 0.85 ? 'block' : 'alert', confidence, reason: PATTERNS[1].name };
   }
 
   const count = failureCount(alert, description);
   const minutes = durationMinutes(description);
   const failureEvidence = /실패|비밀번호를 한 글자씩 바꿔|login failures?|failed logins?/i.test(description);
   const rapid = minutes !== null && minutes > 0 && minutes <= PATTERNS[0].blockMaximumMinutes;
-  // 출발 주소와 짧은 시간, 실패 횟수가 함께 확인될 때만 반복 실패를 차단합니다.
+  // 확신도는 경보 전체의 주소·계정·횟수·시간·설명 신호로 정합니다.
   if (failureEvidence && count >= PATTERNS[0].blockMinimum && rapid) {
-    const confidence = count >= 48 ? 0.94 : 0.90;
-    return { action: 'block', confidence, reason: PATTERNS[0].name };
+    const confidence = 0.90 + (count >= 48 ? 0.04 : 0) + (accountCount(alert, description) >= 2 ? 0.02 : 0);
+    return { action: confidence >= 0.85 ? 'block' : 'alert', confidence: Math.min(confidence, 0.99), reason: PATTERNS[0].name };
   }
 
   if (failureEvidence && count >= PATTERNS[0].alertMinimum) {
-    return { action: 'alert', confidence: 0.66, reason: PATTERNS[0].name };
+    const confidence = count >= 30 ? 0.72 : 0.58;
+    return { action: confidence >= 0.5 ? 'alert' : 'record', confidence, reason: PATTERNS[0].name };
   }
 
-  return { action: 'record', confidence: 0.18, reason: '반복 시도 기준 미달' };
+  return { action: 'record', confidence: 0.30, reason: '반복 실패 신호가 기준 미달' };
 }
