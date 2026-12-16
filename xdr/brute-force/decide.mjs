@@ -66,10 +66,6 @@ export function decide(alert) {
   const samePassword = /같은 비밀번호|same password/i.test(description)
     && !/같은 비밀번호(?:가|는) 아니|different passwords?/i.test(description);
   const accounts = accountCount(alert, description);
-  const sameCadenceAcrossAccounts = accounts >= 10 && /같은 간격|same interval/i.test(description);
-  if (sameCadenceAcrossAccounts) {
-    return decision(0.90, PATTERNS[0].name);
-  }
   if (PATTERNS[1] && samePassword && accounts >= 2) {
     const confidence = accounts >= 8 ? 0.98 : 0.91;
     return decision(confidence, PATTERNS[1].name);
