@@ -64,7 +64,8 @@ export function decide(alert) {
   }
 
   const samePassword = /같은 비밀번호|same password/i.test(description)
-    && !/같은 비밀번호(?:가|는) 아니|different passwords?/i.test(description);
+    && /실패|넣|시도|입력|attempt|tried|fail/i.test(description)
+    && !/같은 비밀번호(?:가|는) 아니|동일하지|different passwords?|not (?:the )?same password/i.test(description);
   const accounts = accountCount(alert, description);
   if (PATTERNS[1] && samePassword && accounts >= 2) {
     const confidence = accounts >= 8 ? 0.98 : 0.91;
