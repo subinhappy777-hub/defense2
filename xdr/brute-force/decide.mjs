@@ -5,7 +5,6 @@ const PATTERNS = Object.freeze([
     mitre: 'T1110',
     blockMinimum: 30,
     blockMaximumMinutes: 3,
-    highVolumeMinimum: 60,
     alertMinimum: 8,
   }),
   Object.freeze({
@@ -67,10 +66,8 @@ export function decide(alert) {
   const minutes = durationMinutes(description);
   const failureEvidence = /실패|비밀번호를 한 글자씩 바꿔|login failures?|failed logins?/i.test(description);
   const rapid = minutes !== null && minutes > 0 && minutes <= PATTERNS[0].blockMaximumMinutes;
-  const passwordVariation = /비밀번호를 (?:한 글자씩|계속) 바꿔|password guessing/i.test(description);
-  // 시간 표기가 빠져도 충분히 큰 실패 수나 명시적인 대입 패턴은 판정할 수 있습니다.
-  if (failureEvidence && ((count >= PATTERNS[0].blockMinimum && (rapid || passwordVariation))
-      || count >= PATTERNS[0].highVolumeMinimum)) {
+  // 출발 주소와 짧은 시간, 실패 횟수가 함께 확인될 때만 반복 실패를 차단합니다.
+  if (failureEvidence && count >= PATTERNS[0].blockMinimum && rapid) {
     const confidence = count >= 48 ? 0.94 : 0.90;
     return { action: 'block', confidence, reason: PATTERNS[0].name };
   }
