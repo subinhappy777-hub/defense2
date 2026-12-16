@@ -116,3 +116,7 @@ PowerShell 실행 결과 (2026-12-07): 배포 정적 경로는 `일치 없음`, 
 판정 엔진 계약은 제공된 **ALEPH SDP 엔진**의 `docs/DECIDER_REQUEST.md`를 따릅니다. 학생 구현은 `src/decider.mjs`, `src/detect.mjs`, 자료실 화면과 API입니다. 엔진 자체와 운영 회수 집행은 학생 코드가 대신하지 않습니다. 비밀번호·토큰·서버 키·기기 개인키·메모 본문은 제출에 넣지 않습니다.
 
 저장점 후 `bundle-notes.json`에 비밀값 없는 설명을 로컬로 작성하고 `npm run bundle`을 실행합니다. GitHub Actions의 **12단계 설치 및 제출 점검**은 새 설치, 가상 시험, 해당 커밋의 Production 배포 대기와 제출 묶음 생성을 실행합니다. 성공 시 `step-12-submission` 아티팩트를 받을 수 있습니다. 이 결과는 심판 판정이 아닙니다.
+
+## 알려진 취약점 악용 XDR 보너스
+
+`npm run xdr:run -- known-cve`로 가상 경보 판정을 다시 실행합니다. `node xdr/known-cve/read-alerts.mjs`는 가린 경보를 출력하고, `node xdr/known-cve/respond.mjs`는 만료 시각이 있는 차단 후보와 알림을 생성합니다. 독립 판단 모듈은 JNDI 원격 조회 형태를 검사하며, 점검 흔적만으로는 차단하지 않습니다. 후보는 기존 ZTNA 보조 게이트에 전달할 수 있습니다. 운영 접속 경로의 실제 차단은 별도 연결이 필요합니다.

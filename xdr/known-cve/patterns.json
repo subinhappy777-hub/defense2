@@ -1,0 +1,22 @@
+{
+  "schema": "aleph.xdr.patterns.v1",
+  "source": "https://attack.mitre.org/techniques/T1190/",
+  "cve": "https://nvd.nist.gov/vuln/detail/CVE-2021-44228",
+  "patterns": [
+    {
+      "name": "remote_lookup_in_header",
+      "condition": "요청 머리글에 JNDI 원격 조회 구문과 LDAP 또는 RMI 주소가 함께 있으면 명확한 후보로 봅니다.",
+      "evidence": "CVE-2021-44228은 로그에 기록된 JNDI 조회를 통한 원격 코드 실행과 관련됩니다."
+    },
+    {
+      "name": "remote_lookup_in_parameter",
+      "condition": "요청 URL이나 인자에 JNDI 원격 조회 구문과 LDAP 또는 RMI 주소가 함께 있으면 명확한 후보로 봅니다.",
+      "evidence": "CVE-2021-44228은 공격자가 제어하는 문자열의 JNDI 조회와 관련되며 T1190은 공개 앱 악용을 설명합니다."
+    },
+    {
+      "name": "vulnerability_scanner_trace",
+      "condition": "알려진 취약점 점검 도구 표식이나 불완전한 JNDI 조회 표식만 있으면 추가 확인 대상으로 기록합니다.",
+      "evidence": "CVE-2021-44228 점검 흔적은 악용 성공을 입증하지 않으므로 단독 차단 근거로 쓰지 않습니다."
+    }
+  ]
+}
