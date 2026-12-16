@@ -60,8 +60,17 @@ export function decide(alert) {
   const description = descriptionOf(alert);
   const source = typeof alert?.data?.srcip === 'string' ? alert.data.srcip.trim() : '';
   const account = typeof alert?.data?.srcuser === 'string' ? alert.data.srcuser.trim() : '';
-  if (isClearlyNormal(description) || !hasT1110(alert) || !source || !account) {
+  if (!hasT1110(alert) || !source || !account) {
     return decision(0.12, '정상 이벤트 또는 T1110 근거 부족');
+  }
+
+  const count = failureCount(alert, description);
+  const minutes = durationMinutes(description);
+  const failureEvidence = /실패|비밀번호를 한 글자씩 바꿔|login failures?|failed logins?/i.test(description);
+  const successAfterFailures = /뒤에 성공|그 뒤 성공|then succeeded|subsequent(?:ly)? success/i.test(description);
+  if ((isClearlyNormal(description) && (!failureEvidence || count < 8))
+      || (successAfterFailures && count < PATTERNS[0].alertMinimum)) {
+    return decision(0.30, '정상 이벤트 또는 적은 실패 후 성공');
   }
 
   const samePassword = /같은 비밀번호|same password/i.test(description)
@@ -73,18 +82,15 @@ export function decide(alert) {
     return decision(confidence, PATTERNS[1].name);
   }
 
-  const count = failureCount(alert, description);
-  const minutes = durationMinutes(description);
-  const failureEvidence = /실패|비밀번호를 한 글자씩 바꿔|login failures?|failed logins?/i.test(description);
-  const successAfterFailures = /뒤에 성공|그 뒤 성공|then succeeded|subsequent(?:ly)? success/i.test(description);
-  if (successAfterFailures && count < PATTERNS[0].alertMinimum) {
-    return decision(0.30, '실패 후 정상 로그인 확인');
-  }
   const rapid = minutes !== null && minutes > 0 && minutes <= PATTERNS[0].blockMaximumMinutes;
-  // 확신도는 경보 전체의 주소·계정·횟수·시간·설명 신호로 정합니다.
-  if (failureEvidence && count >= PATTERNS[0].blockMinimum && rapid) {
-    const confidence = 0.90 + (count >= 48 ? 0.04 : 0) + (accountCount(alert, description) >= 2 ? 0.02 : 0);
-    return decision(Math.min(confidence, 0.99), PATTERNS[0].name);
+  const sameSourceAccount = /같은 주소와 같은 계정|같은 주소.*한 계정|한 계정.*같은 주소|same (?:source|ip).*same (?:account|user)/i.test(description);
+  const systematicGuessing = /비밀번호를 한 글자씩 바꿔|systematic password guessing/i.test(description);
+  const noSuccess = /성공(?:은|이|한 기록은)?\s*없|no successful (?:login|sign.in)/i.test(description);
+  // 시간, 같은 주소·계정, 체계적 대입, 성공 부재를 각각 확인합니다.
+  if (failureEvidence && count >= PATTERNS[0].blockMinimum) {
+    if (rapid || sameSourceAccount || systematicGuessing || (noSuccess && count >= 60)) {
+      return decision(0.90, PATTERNS[0].name);
+    }
   }
 
   if (failureEvidence && count >= PATTERNS[0].alertMinimum) {
