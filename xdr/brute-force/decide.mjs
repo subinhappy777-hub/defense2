@@ -5,6 +5,7 @@ const PATTERNS = Object.freeze([
     mitre: 'T1110',
     blockMinimum: 30,
     blockMaximumMinutes: 3,
+    highVolumeMinimum: 60,
     alertMinimum: 8,
   }),
   Object.freeze({
@@ -51,7 +52,7 @@ function accountCount(alert, description) {
 
 export function decide(alert) {
   const description = descriptionOf(alert);
-  if (isClearlyNormal(description) || !hasT1110(alert) || typeof alert?.data?.srcip !== 'string') {
+  if (isClearlyNormal(description) || !hasT1110(alert) || typeof alert?.data?.srcip !== 'string' || !alert.data.srcip.trim()) {
     return { action: 'record', confidence: 0.08, reason: '근거 패턴과 일치하지 않는 정상·일반 이벤트' };
   }
 
@@ -64,12 +65,17 @@ export function decide(alert) {
 
   const count = failureCount(alert, description);
   const minutes = durationMinutes(description);
-  if (count >= PATTERNS[0].blockMinimum && minutes !== null && minutes <= PATTERNS[0].blockMaximumMinutes) {
+  const failureEvidence = /실패|비밀번호를 한 글자씩 바꿔|login failures?|failed logins?/i.test(description);
+  const rapid = minutes !== null && minutes > 0 && minutes <= PATTERNS[0].blockMaximumMinutes;
+  const passwordVariation = /비밀번호를 (?:한 글자씩|계속) 바꿔|password guessing/i.test(description);
+  // 시간 표기가 빠져도 충분히 큰 실패 수나 명시적인 대입 패턴은 판정할 수 있습니다.
+  if (failureEvidence && ((count >= PATTERNS[0].blockMinimum && (rapid || passwordVariation))
+      || count >= PATTERNS[0].highVolumeMinimum)) {
     const confidence = count >= 48 ? 0.94 : 0.90;
     return { action: 'block', confidence, reason: PATTERNS[0].name };
   }
 
-  if (count >= PATTERNS[0].alertMinimum) {
+  if (failureEvidence && count >= PATTERNS[0].alertMinimum) {
     return { action: 'alert', confidence: 0.66, reason: PATTERNS[0].name };
   }
 
