@@ -46,6 +46,7 @@ function accountCount(alert, description) {
   }
   const numeric = description.match(/(?:계정|accounts?)\s*(\d+)\s*개?/i);
   if (numeric) return Number(numeric[1]);
+  if (/두 계정|two accounts/i.test(description)) return 2;
   return /여러 계정|다른 계정|복수 계정/i.test(description) ? 2 : 0;
 }
 
@@ -75,6 +76,10 @@ export function decide(alert) {
   const count = failureCount(alert, description);
   const minutes = durationMinutes(description);
   const failureEvidence = /실패|비밀번호를 한 글자씩 바꿔|login failures?|failed logins?/i.test(description);
+  const successAfterFailures = /뒤에 성공|그 뒤 성공|then succeeded|subsequent(?:ly)? success/i.test(description);
+  if (successAfterFailures && count < PATTERNS[0].alertMinimum) {
+    return decision(0.30, '실패 후 정상 로그인 확인');
+  }
   const rapid = minutes !== null && minutes > 0 && minutes <= PATTERNS[0].blockMaximumMinutes;
   // 확신도는 경보 전체의 주소·계정·횟수·시간·설명 신호로 정합니다.
   if (failureEvidence && count >= PATTERNS[0].blockMinimum && rapid) {
@@ -85,6 +90,17 @@ export function decide(alert) {
   if (failureEvidence && count >= PATTERNS[0].alertMinimum) {
     const confidence = count >= 30 ? 0.72 : 0.58;
     return decision(confidence, PATTERNS[0].name);
+  }
+
+  // 횟수가 적더라도 추가 위험 신호가 있으면 확인 대상으로 남깁니다.
+  if (failureEvidence && count > 0) {
+    const unusualSource = /평소와 다른 주소|unusual (?:source|address)/i.test(description);
+    const multipleAccounts = accounts >= 2 && /같은 주소|주소는 같|same (?:source|address)/i.test(description);
+    const afterLock = /잠금 뒤|잠금 후|after (?:account )?lock/i.test(description);
+    if (unusualSource || multipleAccounts || afterLock) {
+      const confidence = multipleAccounts ? 0.62 : 0.55;
+      return decision(confidence, PATTERNS[0].name);
+    }
   }
 
   return decision(0.30, '반복 실패 신호가 기준 미달');
