@@ -82,6 +82,13 @@ export function decide(alert) {
     return decision(confidence, PATTERNS[1].name);
   }
 
+  const repeatedAcrossAccounts = failureEvidence && count >= 20 && accounts >= 10
+    && /같은 주소|same (?:source|address)/i.test(description)
+    && /같은 간격|regular intervals?/i.test(description);
+  if (repeatedAcrossAccounts) {
+    return decision(0.88, PATTERNS[0].name);
+  }
+
   const rapid = minutes !== null && minutes > 0 && minutes <= PATTERNS[0].blockMaximumMinutes;
   const sameSourceAccount = /같은 주소와 같은 계정|같은 주소.*한 계정|한 계정.*같은 주소|same (?:source|ip).*same (?:account|user)/i.test(description);
   const systematicGuessing = /비밀번호를 한 글자씩 바꿔|systematic password guessing/i.test(description);
@@ -96,6 +103,10 @@ export function decide(alert) {
   if (failureEvidence && count >= PATTERNS[0].alertMinimum) {
     const confidence = count >= 30 ? 0.72 : 0.58;
     return decision(confidence, PATTERNS[0].name);
+  }
+
+  if (failureEvidence && count >= 5 && minutes !== null && minutes <= 10 && !successAfterFailures) {
+    return decision(0.52, PATTERNS[0].name);
   }
 
   // 횟수가 적더라도 추가 위험 신호가 있으면 확인 대상으로 남깁니다.
