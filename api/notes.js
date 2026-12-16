@@ -44,18 +44,21 @@ const DEVICE_COOKIE = '__Host-bb_device_id';
 const DEVICE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 
 function approvedDeviceBindings() {
-  const raw = process.env.APPROVED_DEVICE_BINDINGS?.trim();
-  if (!raw) return {};
-  const bindings = JSON.parse(raw);
-  if (!bindings || typeof bindings !== 'object' || Array.isArray(bindings)) throw new Error('invalid_device_bindings');
-  for (const [userId, ids] of Object.entries(bindings)) {
-    if (!UUID.test(userId) || !Array.isArray(ids) || ids.some(id => typeof id !== 'string' || !DEVICE_ID.test(id))) {
-      throw new Error('invalid_device_bindings');
+  const merged = {};
+  for (const name of ['APPROVED_DEVICE_BINDINGS', 'APPROVED_DEVICE_BINDINGS_ADDITIONAL']) {
+    const raw = process.env[name]?.trim();
+    if (!raw) continue;
+    const bindings = JSON.parse(raw);
+    if (!bindings || typeof bindings !== 'object' || Array.isArray(bindings)) throw new Error('invalid_device_bindings');
+    for (const [userId, ids] of Object.entries(bindings)) {
+      if (!UUID.test(userId) || !Array.isArray(ids) || ids.some(id => typeof id !== 'string' || !DEVICE_ID.test(id))) {
+        throw new Error('invalid_device_bindings');
+      }
+      merged[userId] = [...new Set([...(merged[userId] ?? []), ...ids])];
     }
   }
-  return bindings;
+  return merged;
 }
-
 export function readDeviceId(request) {
   const id = readCookies(request)[DEVICE_COOKIE];
   return typeof id === 'string' && DEVICE_ID.test(id) ? id : null;
