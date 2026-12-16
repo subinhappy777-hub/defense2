@@ -17,14 +17,16 @@
     .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     .notice { color: #d1ddeb; line-height: 1.6; }
     #status { min-height: 2em; white-space: pre-wrap; overflow-wrap: anywhere; }
+    #approval-status { min-height: 2em; white-space: pre-wrap; overflow-wrap: anywhere; }
   </style>
 </head>
 <body>
   <main>
     <h1>가상 메모 복구 도구</h1>
     <p class="notice">B 시험 계정으로 로그인한 뒤 사용하세요. 이 화면은 메모 본문을 표시하거나 기록하지 않습니다. 백업 파일은 비공개로 보관하고 Git에 추가하지 마세요. 복구는 기존 소유자 제한 API만 사용합니다.</p>
+    <p id="approval-status" class="notice" role="status" aria-live="polite">로그인과 서버 기기 승인 상태를 확인하고 있습니다. 승인 전에는 자료 기능을 사용할 수 없습니다.</p>
 
-    <section aria-labelledby="backup-heading">
+    <section id="backup-section" aria-labelledby="backup-heading" hidden>
       <h2 id="backup-heading">내 메모 한 건 백업</h2>
       <div class="row">
         <button id="load-notes" type="button">내 메모 ID 읽기</button>
@@ -33,7 +35,7 @@
       </div>
     </section>
 
-    <section aria-labelledby="restore-heading">
+    <section id="restore-section" aria-labelledby="restore-heading" hidden>
       <h2 id="restore-heading">백업 한 건 복원</h2>
       <div class="row">
         <input id="backup-file" type="file" accept="application/json,.json" aria-label="비공개 백업 파일">
@@ -48,6 +50,9 @@
 
   <script type="module">
     const status = document.querySelector('#status');
+    const approvalStatus = document.querySelector('#approval-status');
+    const backupSection = document.querySelector('#backup-section');
+    const restoreSection = document.querySelector('#restore-section');
     const listButton = document.querySelector('#load-notes');
     const noteSelect = document.querySelector('#note-ids');
     const backupButton = document.querySelector('#save-backup');
@@ -60,17 +65,64 @@
     let reviewedBackup = null;
 
     function message(text) { status.textContent = text; }
+    function hideProtectedTools(messageText) {
+      backupSection.hidden = true;
+      restoreSection.hidden = true;
+      notesById.clear();
+      noteSelect.replaceChildren();
+      noteSelect.disabled = true;
+      backupButton.disabled = true;
+      reviewButton.disabled = !fileInput.files?.length;
+      restoreButton.disabled = true;
+      preview.hidden = true;
+      preview.textContent = '';
+      reviewedBackup = null;
+      approvalStatus.textContent = messageText;
+    }
+    function showProtectedTools() {
+      backupSection.hidden = false;
+      restoreSection.hidden = false;
+      approvalStatus.textContent = '서버가 이 기기를 승인했습니다. 자료실 기능을 사용할 수 있습니다.';
+    }
     async function jsonResponse(response) {
       try { return await response.json(); } catch { return null; }
     }
     async function sessionUser() {
-      const response = await fetch('/api/auth/session', { cache: 'no-store', credentials: 'same-origin' });
+      let response;
+      try {
+        response = await fetch('/api/auth/session', { cache: 'no-store', credentials: 'same-origin' });
+      } catch {
+        hideProtectedTools('로그인 상태를 확인할 수 없습니다. 자료 기능을 잠갔습니다.');
+        throw new Error('로그인 세션을 확인할 수 없습니다. B 계정으로 로그인한 뒤 다시 시도하세요.');
+      }
       const payload = await jsonResponse(response);
       const user = payload?.user;
       if (!response.ok || typeof user?.id !== 'string' || !user.id) {
+        hideProtectedTools('로그인이 필요합니다. 로그인한 뒤 서버 기기 승인을 확인하세요.');
         throw new Error('로그인 세션을 확인할 수 없습니다. B 계정으로 로그인한 뒤 다시 시도하세요.');
       }
       return user;
+    }
+    async function requireApprovedDevice() {
+      let response;
+      try {
+        response = await fetch('/api/auth/session?mode=device', {
+          cache: 'no-store', credentials: 'same-origin',
+        });
+      } catch {
+        hideProtectedTools('서버 기기 승인 상태를 확인할 수 없어 자료 기능을 잠갔습니다.');
+        throw new Error('서버 기기 승인 상태를 확인할 수 없어 자료 요청을 중단했습니다.');
+      }
+      const payload = await jsonResponse(response);
+      if (!response.ok || payload?.status !== 'approved') {
+        hideProtectedTools(payload?.status === 'pending' || payload?.status === 'unregistered'
+          ? '이 기기는 승인되지 않았습니다. 관리자 승인을 받은 뒤 다시 시도하세요.'
+          : '서버 기기 승인 상태를 확인할 수 없습니다. 로그인과 연결을 확인한 뒤 다시 시도하세요.');
+        throw new Error(payload?.status === 'pending' || payload?.status === 'unregistered'
+          ? '이 기기는 승인되지 않았습니다. 자료 요청을 중단했습니다.'
+          : '서버 기기 승인 상태를 확인할 수 없어 자료 요청을 중단했습니다.');
+      }
+      showProtectedTools();
     }
     async function sha256(text) {
       const bytes = new TextEncoder().encode(text);
@@ -81,12 +133,14 @@
       return sha256(`${id}\n${ownerId}\n${title}\n${body}`);
     }
     async function readNote(id) {
+      await requireApprovedDevice();
       const response = await fetch(`/api/notes/${encodeURIComponent(id)}`, {
         cache: 'no-store', credentials: 'same-origin',
       });
       return { response, payload: await jsonResponse(response) };
     }
     async function verifyStoredNote(backup) {
+      await requireApprovedDevice();
       const response = await fetch('/api/notes/recovery-verify', {
         method: 'POST', credentials: 'same-origin', cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
@@ -147,10 +201,24 @@
         && left.contentSha256 === right.contentSha256;
     }
 
+    async function initializeAccess() {
+      hideProtectedTools('로그인과 서버 기기 승인 상태를 확인하고 있습니다. 승인 전에는 자료 기능을 사용할 수 없습니다.');
+      try {
+        await sessionUser();
+        await requireApprovedDevice();
+      } catch (error) {
+        if (/로그인 세션/u.test(error.message)) {
+          hideProtectedTools('로그인이 필요합니다. 로그인한 뒤 서버 기기 승인을 확인하세요.');
+        }
+        approvalStatus.textContent = error.message || '승인 상태를 확인할 수 없어 자료 기능을 잠갔습니다.';
+      }
+    }
+
     listButton.addEventListener('click', async () => {
       listButton.disabled = true;
       try {
         currentUser = await sessionUser();
+        await requireApprovedDevice();
         const response = await fetch('/api/notes', { cache: 'no-store', credentials: 'same-origin' });
         const notes = await jsonResponse(response);
         if (!response.ok || !Array.isArray(notes)) throw new Error('내 메모 목록을 읽지 못했습니다.');
@@ -268,6 +336,7 @@
         if (currentSnapshotSha256 !== reviewedBackup.expectedCurrentSha256) {
           throw new Error('복원 직전 DB 상태가 미리보기와 달라졌습니다. 다른 자료를 보존하기 위해 중단했습니다.');
         }
+        await requireApprovedDevice();
         const restored = await fetch('/api/notes/recovery-restore', {
           method: 'POST', credentials: 'same-origin', cache: 'no-store',
           headers: { 'Content-Type': 'application/json' },
@@ -292,6 +361,9 @@
         reviewButton.disabled = !fileInput.files?.length;
       }
     });
+
+    void initializeAccess();
   </script>
 </body>
 </html>
+
