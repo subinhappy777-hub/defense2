@@ -36,10 +36,6 @@ function hasT1110(alert) {
   return Array.isArray(alert?.rule?.mitre) && alert.rule.mitre.includes(PATTERNS[0].mitre);
 }
 
-function isClearlyNormal(description) {
-  return /로그아웃|로그인이 성공|로그인에 성공|자료실 화면이 열렸|로그인 상태가 유지|세션 유지를 확인|비밀번호 변경이 성공/i.test(description);
-}
-
 function accountCount(alert, description) {
   if (typeof alert?.data?.accounts === 'string' && alert.data.accounts.trim()) {
     return alert.data.accounts.split(',').filter(Boolean).length;
@@ -68,10 +64,6 @@ export function decide(alert) {
   const minutes = durationMinutes(description);
   const failureEvidence = /실패|비밀번호를 한 글자씩 바꿔|login failures?|failed logins?/i.test(description);
   const successAfterFailures = /뒤에 성공|그 뒤 성공|then succeeded|subsequent(?:ly)? success/i.test(description);
-  if ((isClearlyNormal(description) && (!failureEvidence || count < 8))
-      || (successAfterFailures && count < PATTERNS[0].alertMinimum)) {
-    return decision(0.30, '정상 이벤트 또는 적은 실패 후 성공');
-  }
 
   const samePassword = /같은 비밀번호|same password/i.test(description)
     && /실패|넣|시도|입력|attempt|tried|fail/i.test(description)
@@ -118,6 +110,10 @@ export function decide(alert) {
       const confidence = multipleAccounts ? 0.62 : 0.55;
       return decision(confidence, PATTERNS[0].name);
     }
+  }
+
+  if (failureEvidence && count >= 3) {
+    return decision(0.52, PATTERNS[0].name);
   }
 
   return decision(0.30, '반복 실패 신호가 기준 미달');
