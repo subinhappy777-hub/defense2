@@ -1,0 +1,21 @@
+{
+  "schema": "aleph.xdr.patterns.v1",
+  "source": "https://attack.mitre.org/techniques/T1543/",
+  "patterns": [
+    {
+      "name": "unsigned_service_registration",
+      "condition": "T1543 경보에서 서명 없는 새 서비스나 서비스 실행 파일 변경이 확인되면 차단 후보, 등록이 불확실하면 알림 후보로 본다.",
+      "evidence": "MITRE ATT&CK T1543은 서비스 생성·변경을 지속성 확보 기법으로 설명합니다."
+    },
+    {
+      "name": "unfamiliar_scheduled_task",
+      "condition": "T1053 경보에서 낯선 예약 작업이 임시 위치의 프로그램을 실행하면 차단 후보, 작업 존재만 알면 알림 후보로 본다.",
+      "evidence": "MITRE ATT&CK T1053은 예약 작업을 이용한 실행과 지속성을 설명합니다."
+    },
+    {
+      "name": "unexpected_startup_entry",
+      "condition": "T1543 경보에서 평소 목록에 없는 시작 항목이 추가되거나 임시 파일과 예약 작업이 연결되면 차단 후보, 변경만 확인되면 알림 후보로 본다.",
+      "evidence": "MITRE ATT&CK T1543의 시스템 프로세스 변경 신호와 T1053 예약 실행 신호를 함께 조사할 근거입니다."
+    }
+  ]
+}

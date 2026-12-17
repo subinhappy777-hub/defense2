@@ -120,3 +120,7 @@ PowerShell 실행 결과 (2026-12-07): 배포 정적 경로는 `일치 없음`, 
 ## 알려진 취약점 악용 XDR 보너스
 
 `npm run xdr:run -- known-cve`로 가상 경보 판정을 다시 실행합니다. `node xdr/known-cve/read-alerts.mjs`는 가린 경보를 출력하고, `node xdr/known-cve/respond.mjs`는 만료 시각이 있는 차단 후보와 알림을 생성합니다. 독립 판단 모듈은 JNDI 원격 조회 형태를 검사하며, 점검 흔적만으로는 차단하지 않습니다. 후보는 기존 ZTNA 보조 게이트에 전달할 수 있습니다. 운영 접속 경로의 실제 차단은 별도 연결이 필요합니다.
+
+## 보너스 xdr-04 지속성 탐지 저장점
+
+`xdr/persistence/decide.mjs`는 가상 서비스·예약 작업·시작 항목 경보를 명확한 공격, 애매한 변경, 정상 사건으로 분류합니다. 저장소 루트에서 `npm run xdr:run -- persistence`를 실행해 `xdr/persistence/result.json`을 다시 만들고, `node xdr/persistence/respond.mjs`로 만료가 있는 차단 후보와 `xdr/alerts.log` 알림을 생성합니다. 후보는 기존 ZTNA 보조 게이트에 전달할 수 있습니다. 이 가상 실행은 운영 PC의 실제 접속 차단을 증명하지 않습니다.
