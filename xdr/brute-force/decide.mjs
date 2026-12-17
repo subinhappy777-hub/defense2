@@ -61,12 +61,14 @@ export function decide(alert) {
   const description = descriptionOf(alert);
   const source = typeof alert?.data?.srcip === 'string' ? alert.data.srcip.trim() : '';
   const account = typeof alert?.data?.srcuser === 'string' ? alert.data.srcuser.trim() : '';
-  if (isNormalEvent(description) || !hasT1110(alert) || !source || !account) {
+  const count = failureCount(alert, description);
+  const minutes = durationMinutes(description);
+  const explicitRapidAttack = count >= PATTERNS[0].blockMinimum && minutes !== null
+    && minutes > 0 && minutes <= PATTERNS[0].blockMaximumMinutes;
+  if ((isNormalEvent(description) && !explicitRapidAttack) || !hasT1110(alert) || !source || !account) {
     return decision(0.12, '정상 이벤트 또는 T1110 근거 부족');
   }
 
-  const count = failureCount(alert, description);
-  const minutes = durationMinutes(description);
   const failureEvidence = /실패|비밀번호를 한 글자씩 바꿔|login failures?|failed logins?/i.test(description);
   const successAfterFailures = /뒤에 성공|그 뒤 성공|then succeeded|subsequent(?:ly)? success/i.test(description);
 
