@@ -124,3 +124,8 @@ PowerShell 실행 결과 (2026-12-07): 배포 정적 경로는 `일치 없음`, 
 ## 보너스 xdr-04 지속성 탐지 저장점
 
 `xdr/persistence/decide.mjs`는 가상 서비스·예약 작업·시작 항목 경보를 명확한 공격, 애매한 변경, 정상 사건으로 분류합니다. 저장소 루트에서 `npm run xdr:run -- persistence`를 실행해 `xdr/persistence/result.json`을 다시 만들고, `node xdr/persistence/respond.mjs`로 만료가 있는 차단 후보와 `xdr/alerts.log` 알림을 생성합니다. 후보는 기존 ZTNA 보조 게이트에 전달할 수 있습니다. 이 가상 실행은 운영 PC의 실제 접속 차단을 증명하지 않습니다.
+
+
+## 보너스 xdr-05 권한 상승 탐지 저장점
+
+`xdr/privilege/decide.mjs`는 가상 계정·그룹 변경과 관리자 권한 사용 경보를 명확한 공격, 조사할 사건, 정상 사건으로 분류합니다. 저장소 루트에서 `npm run xdr:run -- privilege`를 실행해 `xdr/privilege/result.json`을 다시 만들고, `node xdr/privilege/respond.mjs`로 15분 만료·근거 경보 번호가 붙은 계정·주소 조합의 차단 후보와 `xdr/alerts.log` 알림을 생성합니다. 운영 앞단은 검증된 계정과 접속 주소로 `applyPrivilegeGate`를 호출해야 합니다. 이 가상 실행만으로 운영 세션 회수가 완료된 것은 아닙니다.

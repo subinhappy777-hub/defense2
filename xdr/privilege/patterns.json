@@ -1,0 +1,21 @@
+{
+  "schema": "aleph.xdr.patterns.v1",
+  "patterns": [
+    {
+      "name": "unexpected_admin_group",
+      "condition": "보통 계정이 관리자 그룹에 추가되고 원격 주소·다수 계정·즉시 권한 사용 중 하나가 함께 확인되면 차단 후보로 본다.",
+      "evidence": "MITRE ATT&CK T1078은 도용된 정상 계정을 통한 높은 권한의 사용을 설명합니다."
+    },
+    {
+      "name": "unfamiliar_admin_command",
+      "condition": "새 권한 직후 또는 낯선 주소·다른 계정 권한으로 관리자 명령을 실행하면 차단 후보로 본다.",
+      "evidence": "MITRE ATT&CK T1068은 권한 상승 악용을 설명합니다."
+    },
+    {
+      "name": "off_hours_privilege_use",
+      "condition": "업무 시간 밖 권한 사용과 관리자 그룹 변경 또는 관리자 명령이 함께 확인되면 차단 후보로 본다.",
+      "evidence": "MITRE ATT&CK T1068·T1078 신호에 이례적인 사용 시각이 겹치면 권한 오용을 조사할 근거가 됩니다."
+    }
+  ]
+}
+
