@@ -1,0 +1,21 @@
+{
+  "schema": "aleph.xdr.patterns.v1",
+  "patterns": [
+    {
+      "name": "large_transfer_new_destination",
+      "condition": "처음 보는 외부 목적지로 큰 자료 묶음이 실제 전송되면 차단 후보, 크기나 목적지 근거가 약하면 알림 후보로 본다.",
+      "evidence": "MITRE ATT&CK T1041은 기존 명령 통로로 자료를 반출하는 기법을 설명합니다."
+    },
+    {
+      "name": "off_hours_archive_transfer",
+      "condition": "업무 시간 밖에 압축 파일을 낯선 주소로 크게 전송하면 차단 후보, 압축만 했거나 작은 전송이면 알림 후보로 본다.",
+      "evidence": "MITRE ATT&CK T1048은 다른 통신 프로토콜을 이용한 자료 반출을 설명합니다."
+    },
+    {
+      "name": "repeated_unusual_transfer",
+      "condition": "한 목적지로 큰 전송을 여러 번 반복하거나 평소 쓰지 않던 포트로 대량 전송하면 차단 후보로 본다.",
+      "evidence": "MITRE ATT&CK T1041·T1048의 반출 신호에 반복 또는 낯선 통신 경로가 겹치면 조사가 필요합니다."
+    }
+  ]
+}
+
