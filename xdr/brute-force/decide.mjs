@@ -36,6 +36,11 @@ function hasT1110(alert) {
   return Array.isArray(alert?.rule?.mitre) && alert.rule.mitre.includes(PATTERNS[0].mitre);
 }
 
+function isNormalEvent(description) {
+  return /정상|로그아웃|로그인이 성공|로그인에 성공|성공했습니다|성공했|세션 유지|자료실 화면|수업 시작|비밀번호 변경 화면|비밀번호 변경이 성공/i.test(description)
+    && !/성공(?:은|이|한 기록은)?\s*없/i.test(description);
+}
+
 function accountCount(alert, description) {
   if (typeof alert?.data?.accounts === 'string' && alert.data.accounts.trim()) {
     return alert.data.accounts.split(',').filter(Boolean).length;
@@ -56,7 +61,7 @@ export function decide(alert) {
   const description = descriptionOf(alert);
   const source = typeof alert?.data?.srcip === 'string' ? alert.data.srcip.trim() : '';
   const account = typeof alert?.data?.srcuser === 'string' ? alert.data.srcuser.trim() : '';
-  if (!hasT1110(alert) || !source || !account) {
+  if (isNormalEvent(description) || !hasT1110(alert) || !source || !account) {
     return decision(0.12, '정상 이벤트 또는 T1110 근거 부족');
   }
 
@@ -112,7 +117,7 @@ export function decide(alert) {
     }
   }
 
-  if (failureEvidence && count >= 3) {
+  if (failureEvidence) {
     return decision(0.52, PATTERNS[0].name);
   }
 
