@@ -64,15 +64,15 @@
     },
     {
       "alertId": "bf-11",
-      "action": "record",
-      "confidence": 0.12,
-      "reason": "정상 이벤트 또는 T1110 근거 부족"
+      "action": "alert",
+      "confidence": 0.5,
+      "reason": "rapid_same_source_failures"
     },
     {
       "alertId": "bf-12",
-      "action": "record",
-      "confidence": 0.12,
-      "reason": "정상 이벤트 또는 T1110 근거 부족"
+      "action": "alert",
+      "confidence": 0.5,
+      "reason": "rapid_same_source_failures"
     },
     {
       "alertId": "bf-13",
@@ -94,15 +94,15 @@
     },
     {
       "alertId": "bf-16",
-      "action": "record",
-      "confidence": 0.12,
-      "reason": "정상 이벤트 또는 T1110 근거 부족"
+      "action": "alert",
+      "confidence": 0.5,
+      "reason": "rapid_same_source_failures"
     },
     {
       "alertId": "bf-17",
-      "action": "record",
-      "confidence": 0.12,
-      "reason": "정상 이벤트 또는 T1110 근거 부족"
+      "action": "alert",
+      "confidence": 0.5,
+      "reason": "rapid_same_source_failures"
     },
     {
       "alertId": "bf-18",
@@ -173,8 +173,8 @@
   ],
   "counts": {
     "block": 10,
-    "alert": 5,
-    "record": 13
+    "alert": 9,
+    "record": 9
   }
 }
 
