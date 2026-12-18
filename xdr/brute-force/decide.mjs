@@ -108,8 +108,11 @@ export function decide(alert) {
     if (multipleAccounts && count >= 4) return decision(0.62, PATTERNS[0].name);
     if (afterLock && count >= 3) return decision(0.55, PATTERNS[0].name);
     if (sameSource && count >= PATTERNS[0].alertMinimum) return decision(0.58, PATTERNS[0].name);
-    if (unusualSource && count >= PATTERNS[0].alertMinimum) return decision(0.55, PATTERNS[0].name);
+    if (unusualSource && count >= 3) return decision(0.55, PATTERNS[0].name);
     if (rapid && count >= 5) return decision(0.54, PATTERNS[0].name);
+    if (minutes !== null && minutes > 0 && minutes <= 10 && count >= 5) {
+      return decision(0.52, PATTERNS[0].name);
+    }
   }
 
   return decision(0.30, '반복 실패 신호가 기준 미달');
