@@ -76,15 +76,15 @@
     },
     {
       "alertId": "bf-13",
-      "action": "record",
-      "confidence": 0.3,
-      "reason": "반복 실패 신호가 기준 미달"
+      "action": "alert",
+      "confidence": 0.55,
+      "reason": "rapid_same_source_failures"
     },
     {
       "alertId": "bf-14",
-      "action": "record",
-      "confidence": 0.3,
-      "reason": "반복 실패 신호가 기준 미달"
+      "action": "alert",
+      "confidence": 0.52,
+      "reason": "rapid_same_source_failures"
     },
     {
       "alertId": "bf-15",
@@ -173,8 +173,8 @@
   ],
   "counts": {
     "block": 10,
-    "alert": 3,
-    "record": 15
+    "alert": 5,
+    "record": 13
   }
 }
 
