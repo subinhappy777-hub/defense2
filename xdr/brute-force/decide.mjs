@@ -63,9 +63,8 @@ export function decide(alert) {
   const account = typeof alert?.data?.srcuser === 'string' ? alert.data.srcuser.trim() : '';
   const count = failureCount(alert, description);
   const minutes = durationMinutes(description);
-  const explicitRapidAttack = count >= PATTERNS[0].blockMinimum && minutes !== null
-    && minutes > 0 && minutes <= PATTERNS[0].blockMaximumMinutes;
-  if ((isNormalEvent(description) && !explicitRapidAttack) || !hasT1110(alert) || !source || !account) {
+  if ((isNormalEvent(description) && count === 0)
+    || !hasT1110(alert) || !source || !account) {
     return decision(0.12, '정상 이벤트 또는 T1110 근거 부족');
   }
 
@@ -113,6 +112,12 @@ export function decide(alert) {
     if (minutes !== null && minutes > 0 && minutes <= 10 && count >= 5) {
       return decision(0.52, PATTERNS[0].name);
     }
+  }
+
+  // T1110 경보의 적은 실패도 성공·업무 문구만으로 정상이라고 확정하지 않습니다.
+  const level = Number(alert?.rule?.level);
+  if (failureEvidence && count >= 3 && level >= 5) {
+    return decision(0.50, PATTERNS[0].name);
   }
 
   return decision(0.30, '반복 실패 신호가 기준 미달');
