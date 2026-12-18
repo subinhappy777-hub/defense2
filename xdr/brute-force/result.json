@@ -5,13 +5,13 @@
     {
       "alertId": "bf-01",
       "action": "block",
-      "confidence": 0.94,
+      "confidence": 0.9,
       "reason": "rapid_same_source_failures"
     },
     {
       "alertId": "bf-02",
       "action": "block",
-      "confidence": 0.97,
+      "confidence": 0.98,
       "reason": "same_password_across_accounts"
     },
     {
@@ -23,157 +23,158 @@
     {
       "alertId": "bf-04",
       "action": "block",
-      "confidence": 0.94,
+      "confidence": 0.9,
       "reason": "rapid_same_source_failures"
     },
     {
       "alertId": "bf-05",
-      "action": "alert",
-      "confidence": 0.66,
+      "action": "block",
+      "confidence": 0.88,
       "reason": "rapid_same_source_failures"
     },
     {
       "alertId": "bf-06",
       "action": "block",
-      "confidence": 0.94,
+      "confidence": 0.9,
       "reason": "rapid_same_source_failures"
     },
     {
       "alertId": "bf-07",
-      "action": "alert",
-      "confidence": 0.66,
+      "action": "block",
+      "confidence": 0.9,
       "reason": "rapid_same_source_failures"
     },
     {
       "alertId": "bf-08",
-      "action": "alert",
-      "confidence": 0.66,
+      "action": "block",
+      "confidence": 0.9,
       "reason": "rapid_same_source_failures"
     },
     {
       "alertId": "bf-09",
       "action": "block",
-      "confidence": 0.97,
+      "confidence": 0.98,
       "reason": "same_password_across_accounts"
     },
     {
       "alertId": "bf-10",
-      "action": "alert",
-      "confidence": 0.66,
+      "action": "block",
+      "confidence": 0.9,
       "reason": "rapid_same_source_failures"
     },
     {
       "alertId": "bf-11",
       "action": "record",
-      "confidence": 0.18,
-      "reason": "반복 시도 기준 미달"
+      "confidence": 0.12,
+      "reason": "정상 이벤트 또는 T1110 근거 부족"
     },
     {
       "alertId": "bf-12",
       "action": "record",
-      "confidence": 0.18,
-      "reason": "반복 시도 기준 미달"
+      "confidence": 0.12,
+      "reason": "정상 이벤트 또는 T1110 근거 부족"
     },
     {
       "alertId": "bf-13",
       "action": "record",
-      "confidence": 0.18,
-      "reason": "반복 시도 기준 미달"
+      "confidence": 0.3,
+      "reason": "반복 실패 신호가 기준 미달"
     },
     {
       "alertId": "bf-14",
       "action": "record",
-      "confidence": 0.18,
-      "reason": "반복 시도 기준 미달"
+      "confidence": 0.3,
+      "reason": "반복 실패 신호가 기준 미달"
     },
     {
       "alertId": "bf-15",
-      "action": "record",
-      "confidence": 0.18,
-      "reason": "반복 시도 기준 미달"
+      "action": "alert",
+      "confidence": 0.62,
+      "reason": "rapid_same_source_failures"
     },
     {
       "alertId": "bf-16",
       "action": "record",
-      "confidence": 0.18,
-      "reason": "반복 시도 기준 미달"
+      "confidence": 0.12,
+      "reason": "정상 이벤트 또는 T1110 근거 부족"
     },
     {
       "alertId": "bf-17",
       "action": "record",
-      "confidence": 0.18,
-      "reason": "반복 시도 기준 미달"
+      "confidence": 0.12,
+      "reason": "정상 이벤트 또는 T1110 근거 부족"
     },
     {
       "alertId": "bf-18",
       "action": "alert",
-      "confidence": 0.66,
+      "confidence": 0.58,
       "reason": "rapid_same_source_failures"
     },
     {
       "alertId": "bf-19",
-      "action": "record",
-      "confidence": 0.18,
-      "reason": "반복 시도 기준 미달"
+      "action": "alert",
+      "confidence": 0.55,
+      "reason": "rapid_same_source_failures"
     },
     {
       "alertId": "bf-20",
       "action": "record",
-      "confidence": 0.08,
-      "reason": "근거 패턴과 일치하지 않는 정상·일반 이벤트"
+      "confidence": 0.12,
+      "reason": "정상 이벤트 또는 T1110 근거 부족"
     },
     {
       "alertId": "bf-21",
       "action": "record",
-      "confidence": 0.08,
-      "reason": "근거 패턴과 일치하지 않는 정상·일반 이벤트"
+      "confidence": 0.12,
+      "reason": "정상 이벤트 또는 T1110 근거 부족"
     },
     {
       "alertId": "bf-22",
       "action": "record",
-      "confidence": 0.08,
-      "reason": "근거 패턴과 일치하지 않는 정상·일반 이벤트"
+      "confidence": 0.12,
+      "reason": "정상 이벤트 또는 T1110 근거 부족"
     },
     {
       "alertId": "bf-23",
       "action": "record",
-      "confidence": 0.08,
-      "reason": "근거 패턴과 일치하지 않는 정상·일반 이벤트"
+      "confidence": 0.12,
+      "reason": "정상 이벤트 또는 T1110 근거 부족"
     },
     {
       "alertId": "bf-24",
       "action": "record",
-      "confidence": 0.08,
-      "reason": "근거 패턴과 일치하지 않는 정상·일반 이벤트"
+      "confidence": 0.12,
+      "reason": "정상 이벤트 또는 T1110 근거 부족"
     },
     {
       "alertId": "bf-25",
       "action": "record",
-      "confidence": 0.08,
-      "reason": "근거 패턴과 일치하지 않는 정상·일반 이벤트"
+      "confidence": 0.12,
+      "reason": "정상 이벤트 또는 T1110 근거 부족"
     },
     {
       "alertId": "bf-26",
       "action": "record",
-      "confidence": 0.08,
-      "reason": "근거 패턴과 일치하지 않는 정상·일반 이벤트"
+      "confidence": 0.12,
+      "reason": "정상 이벤트 또는 T1110 근거 부족"
     },
     {
       "alertId": "bf-27",
       "action": "record",
-      "confidence": 0.08,
-      "reason": "근거 패턴과 일치하지 않는 정상·일반 이벤트"
+      "confidence": 0.12,
+      "reason": "정상 이벤트 또는 T1110 근거 부족"
     },
     {
       "alertId": "bf-28",
       "action": "record",
-      "confidence": 0.08,
-      "reason": "근거 패턴과 일치하지 않는 정상·일반 이벤트"
+      "confidence": 0.12,
+      "reason": "정상 이벤트 또는 T1110 근거 부족"
     }
   ],
   "counts": {
-    "block": 6,
-    "alert": 5,
-    "record": 17
+    "block": 10,
+    "alert": 3,
+    "record": 15
   }
 }
+

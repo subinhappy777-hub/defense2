@@ -99,29 +99,19 @@ export function decide(alert) {
     }
   }
 
-  if (failureEvidence && count >= PATTERNS[0].alertMinimum) {
-    const confidence = count >= 30 ? 0.72 : 0.58;
-    return decision(confidence, PATTERNS[0].name);
-  }
-
-  if (failureEvidence && count >= 5 && minutes !== null && minutes <= 10 && !successAfterFailures) {
-    return decision(0.52, PATTERNS[0].name);
-  }
-
-  // 횟수가 적더라도 추가 위험 신호가 있으면 확인 대상으로 남깁니다.
-  if (failureEvidence && count > 0) {
-    const unusualSource = /평소와 다른 주소|unusual (?:source|address)/i.test(description);
-    const multipleAccounts = accounts >= 2 && /같은 주소|주소는 같|same (?:source|address)/i.test(description);
+  // 애매한 시도에는 실패 횟수 외에 공격 형태의 근거가 하나 더 필요합니다.
+  if (failureEvidence && !successAfterFailures) {
+    const sameSource = /같은 주소|한 주소|주소는 같|same (?:source|address)/i.test(description);
+    const multipleAccounts = accounts >= 2 && sameSource;
     const afterLock = /잠금 뒤|잠금 후|after (?:account )?lock/i.test(description);
-    if (unusualSource || multipleAccounts || afterLock) {
-      const confidence = multipleAccounts ? 0.62 : 0.55;
-      return decision(confidence, PATTERNS[0].name);
-    }
-  }
-
-  if (failureEvidence) {
-    return decision(0.52, PATTERNS[0].name);
+    const unusualSource = /평소와 다른 주소|unusual (?:source|address)/i.test(description);
+    if (multipleAccounts && count >= 4) return decision(0.62, PATTERNS[0].name);
+    if (afterLock && count >= 3) return decision(0.55, PATTERNS[0].name);
+    if (sameSource && count >= PATTERNS[0].alertMinimum) return decision(0.58, PATTERNS[0].name);
+    if (unusualSource && count >= PATTERNS[0].alertMinimum) return decision(0.55, PATTERNS[0].name);
+    if (rapid && count >= 5) return decision(0.54, PATTERNS[0].name);
   }
 
   return decision(0.30, '반복 실패 신호가 기준 미달');
 }
+
