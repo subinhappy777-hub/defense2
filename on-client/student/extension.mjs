@@ -362,6 +362,10 @@ export function createStudentView() {
         for (const notice of notifications) {
           const item = document.createElement('li');
           item.textContent = `자료: ${value(notice?.resource)} · 코드: ${value(notice?.code)} · 내용: ${value(notice?.message)}`;
+          const informationalCodes = new Set(['compliant', 'noncompliant', 'unknown', 'active', 'expired', 'revoked', 'access', 'xdr', 'allowed', 'denied']);
+          if (!informationalCodes.has(notice?.code)) {
+            line(item, '다시 시도는 위쪽 다시 불러오기 버튼을 직접 누르세요.');
+          }
           list.append(item);
         }
         notificationSection.append(list);
