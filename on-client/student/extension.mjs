@@ -414,7 +414,92 @@ export function createStudentView() {
       diagnosticSection.append(copyButton);
       return root;
     },
-    renderVulnerabilities() { return '학생 구현 대기: 정확한 설치 버전·OSV 출처·조회 시각·부분 결과·조회 실패를 구분하세요.'; },
+    renderVulnerabilities({ status, mode, data, error }) {
+      const root = document.createElement('section');
+      const line = (parent, text) => {
+        const p = document.createElement('p');
+        p.textContent = text;
+        parent.append(p);
+      };
+      const hasValue = (value) => value !== undefined && value !== null && value !== '';
+      const field = (parent, label, value) => {
+        if (hasValue(value)) line(parent, `${label}: ${value}`);
+      };
+      if (mode === 'demo') line(root, '예제 자료입니다.');
+      else if (mode === 'disconnected') line(root, '연결 없음');
+      else if (mode === 'unknown') line(root, '연결 상태 확인 불가');
+
+      if (status === 'idle') {
+        line(root, '조회 전(idle). 위쪽 설치 패키지 조회 버튼을 눌러 확인하세요.');
+        return root;
+      }
+      if (status === 'loading') {
+        line(root, '설치 패키지와 OSV 정보 조회 중(loading). 이전 표는 현재 결과가 아닙니다.');
+        return root;
+      }
+      if (status === 'error') {
+        line(root, `조회 실패(error): ${typeof error?.message === 'string' ? error.message : '원인을 확인할 수 없습니다.'}`);
+        field(root, '오류 코드', error?.code);
+        line(root, '취약점 없음으로 판단할 수 없습니다. 필요하면 위쪽 설치 패키지 조회 버튼을 직접 다시 누르세요.');
+        return root;
+      }
+      if (status !== 'ok' || !data || typeof data !== 'object') {
+        line(root, '조회 상태를 확인할 수 없습니다.');
+        return root;
+      }
+
+      const scanStates = {
+        complete: '모두 조회',
+        partial: '일부 조회 실패',
+        not_checked: '아직 조회 안 함',
+        not_configured: '조회 대상 프로젝트 설정 필요',
+        unverifiable: 'lock 파일 확인 불가',
+      };
+      const packageStates = {
+        known_vulnerabilities: '알려진 항목 있음',
+        none_found: '조회 범위에서 알려진 항목 없음',
+        unverifiable: '조회 확인 불가',
+      };
+      line(root, `전체 조회 상태: ${scanStates[data.status] ?? '확인 불가'}(${data.status ?? 'unknown'})`);
+      if (data.status === 'not_checked') line(root, '승인된 공개 패키지 조회 대상이 없어 아직 조회하지 않았습니다.');
+      if (data.status === 'not_configured') line(root, '조회 대상 프로젝트 설정이 필요합니다.');
+      if (data.status === 'partial' || data.status === 'unverifiable') {
+        line(root, '일부 실패나 확인 불가는 취약점 없음이라는 뜻이 아닙니다. 확인된 항목만 아래에 표시합니다.');
+      }
+      field(root, '잠금 파일 버전', data.lockfileVersion);
+      field(root, '잠금 파일 해시', data.lockfileHash);
+      field(root, '전체 확인 시각', data.checkedAt);
+
+      if (!Array.isArray(data.packages) || data.packages.length === 0) {
+        line(root, '표시할 패키지 조회 결과가 없습니다. 미조회·실패를 안전으로 판단하지 마세요.');
+        return root;
+      }
+      const list = document.createElement('ul');
+      for (const pkg of data.packages) {
+        const item = document.createElement('li');
+        if (hasValue(pkg?.name)) item.dataset.studentPackageName = String(pkg.name);
+        if (hasValue(pkg?.version)) item.dataset.studentPackageVersion = String(pkg.version);
+        field(item, '패키지', pkg?.name);
+        field(item, '설치된 정확한 버전', pkg?.version);
+        line(item, `조회 상태: ${packageStates[pkg?.status] ?? '확인 불가'}(${pkg?.status ?? 'unknown'})`);
+        field(item, '조회 출처', pkg?.source);
+        field(item, '패키지 확인 시각', pkg?.checkedAt);
+        const findings = Array.isArray(pkg?.vulnerabilities) ? pkg.vulnerabilities : [];
+        if (pkg?.status === 'unverifiable' && findings.length > 0) {
+          line(item, '일부 확인·전체 조회 확인 불가. 확인된 취약점 ID는 유지합니다.');
+        }
+        for (const finding of findings) {
+          field(item, '취약점 ID', finding?.id);
+          field(item, '취약점 수정 시각', finding?.modified);
+        }
+        if (pkg?.status === 'none_found') {
+          line(item, '조회 시점과 범위에서 알려진 항목이 없다는 뜻이며, 패키지나 앱 전체의 안전을 보장하지 않습니다.');
+        }
+        list.append(item);
+      }
+      root.append(list);
+      return root;
+    },
     renderAiConnection({ status, mode, data, error, checkedAt, explanationAccepted }) {
       const root = document.createElement('div');
       const line = (message) => {
