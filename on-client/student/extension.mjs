@@ -553,6 +553,85 @@ export function createStudentView() {
       line('AI 설명과 제안은 참고 정보이며 보안 조치는 실행되지 않았습니다.');
       return root;
     },
-    renderAction() { return '학생 구현 대기: 현재 사건·조치·실제 대상·사람 확인·ACK와 원천 효과·unknown을 구분하세요.'; },
+    renderAction({ status, event, actionId, target, receipt, observation, message, confirmationExpiresAt, error }) {
+      const root = document.createElement('div');
+      const line = (value) => {
+        const p = document.createElement('p');
+        p.textContent = value;
+        root.append(p);
+      };
+      const present = (value) => (typeof value === 'string' && value.length > 0)
+        || (typeof value === 'number' && Number.isFinite(value));
+      const show = (label, value) => { if (present(value)) line(`${label}: ${value}`); };
+
+      if (status === 'idle') {
+        line('아직 미실행(idle). AI 제안만으로 조치가 실행되지는 않습니다.');
+        line('조치 버튼과 사람 확인은 제공 화면에서 처리합니다.');
+        return root;
+      }
+
+      const validEvent = present(event?.id);
+      const validAction = present(actionId);
+      const receiptMatches = receipt == null || (
+        validEvent && validAction && receipt.eventId === event.id && receipt.actionId === actionId
+        && present(receipt.requestId)
+      );
+      if (!receiptMatches || (status === 'succeeded' && receipt?.superseded === true)) {
+        line('결과 불명(unknown): 영수증이 현재 사건·조치와 맞지 않거나 최신 결과가 아닙니다.');
+        line('제공 화면에서 연동 시스템 결과만 다시 조회하세요. 조치를 다시 전송하지 마세요.');
+        return root;
+      }
+
+      const effectConfirmed = status === 'succeeded' && observation?.effectApplied === true;
+      const labels = {
+        loading: '조치 준비 또는 연동 시스템 결과 조회 중(loading). 아직 결과가 없습니다.',
+        prepared: '준비됨·미실행(prepared). 대상과 조치를 사람이 확인해야 하며 아직 전달되지 않았습니다.',
+        executing: '서버에 전달 중(executing). 처리 결과는 아직 확인되지 않았습니다.',
+        pending: '서버 접수·처리 중(pending). 접수 응답(ACK)은 효과 확인이 아닙니다.',
+        denied: '연동 시스템이 거절했습니다(denied). 효과가 확인되지 않았습니다.',
+        failed: '연동 시스템의 조치가 실패했습니다(failed). 효과가 확인되지 않았습니다.',
+        unknown: '결과 불명(unknown). 성공이나 효과 없음으로 판단하지 마세요.',
+        expired: '확인 기한 지남(expired). 제공 화면에서 조치를 다시 준비하세요.',
+        error: '요청이 처리되지 않았습니다(error). 거절이나 효과 확인 결과가 아닙니다.',
+      };
+      if (status === 'succeeded') line(effectConfirmed
+        ? '효과 확인(succeeded). 연동 시스템의 실제 효과가 관측됐습니다.'
+        : '결과 불명(unknown). 효과 확인에 필요한 관측·대상·영수증이 부족합니다.');
+      else line(labels[status] ?? '조치 상태 확인 불가. 제공 화면에서 결과를 다시 조회하세요.');
+
+      show('사건 ID', event?.id);
+      if (Array.isArray(event?.evidence)) {
+        for (const item of event.evidence) show('근거 ID', item?.id);
+      }
+      show('조치 ID', actionId);
+      show('대상 ID', target?.id);
+      show('대상 세대', target?.generation);
+      if (status === 'prepared' || status === 'expired') show('사람 확인 기한', confirmationExpiresAt);
+      show('요청 ID', receipt?.requestId);
+      show('영수증 ID', receipt?.receiptId);
+      show('영수증 버전', receipt?.version);
+      if (receipt?.replayed === true) line('기존 요청의 영수증을 다시 받았습니다(replayed). 새 집행으로 세지 않습니다.');
+      if (receipt?.superseded === true) line('이전 조회 결과입니다(superseded). 최신 결과를 다시 확인하세요.');
+      if (effectConfirmed) {
+        show('관측 시각', observation.observedAt);
+        line('effectApplied: true');
+      } else if (status === 'unknown' || status === 'succeeded' || receipt?.superseded === true) {
+        line('제공 화면의 ‘연동 시스템 결과만 재조회’를 사용하세요. 재집행하지 마세요.');
+      }
+      if (['denied', 'failed'].includes(status)) show('처리 메시지', message);
+      if (status === 'error' || status === 'expired') {
+        show('오류 코드', error?.code);
+        show('오류 내용', error?.message);
+      }
+
+      if (validEvent && validAction && receiptMatches && status !== 'error'
+        && status !== 'unknown' && status !== 'expired'
+        && (status !== 'succeeded' || effectConfirmed)) {
+        root.dataset.studentActionEvent = String(event.id);
+        if (present(receipt?.requestId)) root.dataset.studentActionRequest = String(receipt.requestId);
+      }
+      return root;
+    },
   };
 }
+
